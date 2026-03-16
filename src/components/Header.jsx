@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Popover, PopoverButton, PopoverGroup, PopoverPanel, Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
-import { MagnifyingGlassIcon, BellIcon } from '@heroicons/react/24/outline'
+import { Popover, PopoverButton, PopoverGroup, PopoverPanel, Menu, MenuButton, MenuItem, MenuItems, Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
+import { BellIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
 
 // Profile data for logged-in users
 const profile = {
@@ -203,6 +203,7 @@ const navigation = {
 export default function Example() {
   // const [navigation, setNavigation] = useState({ categories: [], other: [] });
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Check login status when component mounts
   useEffect(() => {
@@ -254,9 +255,9 @@ export default function Example() {
                 </a>
               </div>
 
-              {/* Flyout menus */}
-              <PopoverGroup className="absolute inset-x-0 bottom-0 sm:static sm:flex-2 sm:self-stretch z-50">
-                <div className="flex h-14 space-x-4 overflow-x-auto border-t px-4 pb-px sm:h-full sm:justify-center sm:overflow-visible sm:border-t-0 sm:pb-0">
+              {/* Flyout menus (desktop only, lg and up) */}
+              <PopoverGroup className="hidden lg:flex lg:flex-2 lg:self-stretch z-50">
+                <div className="flex h-14 space-x-4 overflow-x-auto border-t px-4 pb-px lg:h-full lg:justify-center lg:overflow-visible lg:border-t-0 lg:pb-0">
                   {navigation.categories.map((category, categoryIdx) => (
                     <Popover key={categoryIdx} className="flex">
                       <div className="relative flex">
@@ -314,15 +315,10 @@ export default function Example() {
                 </div>
               </PopoverGroup>
 
+              {/* Right side: notifications (when logged in), login, mobile menu button */}
               <div className="flex flex-1 items-center justify-end">
-                {/* Search */}
-                <a href="#" className="p-2 text-gray-300 hover:text-white">
-                  <span className="sr-only">Search</span>
-                  <MagnifyingGlassIcon aria-hidden="true" className="h-6 w-6" />
-                </a>
-
-                <div className="ml-4 block">
-                  <div className="flex items-center">
+                <div className="flex items-center">
+                  {isLoggedIn && (
                     <button
                       type="button"
                       className="relative flex-shrink-0 rounded-full bg-gray-800 p-1 text-gray-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800"
@@ -330,8 +326,9 @@ export default function Example() {
                       <span className="sr-only">View notifications</span>
                       <BellIcon aria-hidden="true" className="h-6 w-6" />
                     </button>
+                  )}
 
-                    {/* Conditionally render profile dropdown or login button */}
+                  {/* Conditionally render profile dropdown or login button */}
                     {/* Profile dropdown */}
                     {isLoggedIn ? (
                       <Menu as="div" className="relative ml-4 flex-shrink-0">
@@ -365,8 +362,74 @@ export default function Example() {
                         Login
                       </a>
                     )}
-                  </div>
                 </div>
+
+                {/* Mobile menu button (tablet and mobile), right of Login */}
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="ml-4 inline-flex lg:hidden items-center justify-center rounded-md p-2 text-gray-300 hover:bg-gray-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls="mobile-menu"
+                >
+                  <span className="sr-only">Open main menu</span>
+                  {mobileMenuOpen ? (
+                    <XMarkIcon aria-hidden="true" className="h-6 w-6" />
+                  ) : (
+                    <Bars3Icon aria-hidden="true" className="h-6 w-6" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Mobile menu panel (tablet and mobile) */}
+            <div
+              id="mobile-menu"
+              className={`lg:hidden overflow-hidden transition-all duration-200 ease-out ${mobileMenuOpen ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0'}`}
+              aria-hidden={!mobileMenuOpen}
+            >
+              <div className="border-t border-gray-700 bg-gray-800 px-4 pb-4 pt-4">
+                <nav className="flex flex-col gap-1 space-y-1">
+                  {navigation.categories.map((category, categoryIdx) => (
+                    <Disclosure key={categoryIdx} as="div" defaultOpen={false}>
+                      <DisclosureButton className="group flex w-full items-center justify-between rounded-md py-2.5 px-3 text-left text-sm font-medium text-white hover:bg-gray-700">
+                        <span>{category.name}</span>
+                        <ChevronDownIcon className="h-5 w-5 shrink-0 transition-transform group-data-[open]:rotate-180" />
+                      </DisclosureButton>
+                      <DisclosurePanel className="pt-1 pb-2">
+                        <div className="space-y-1 pl-3">
+                          {category.subcategories.map((subcat, subIdx) => (
+                            <div key={subIdx} className="space-y-1">
+                              <p className="text-xs font-medium uppercase tracking-wider text-gray-400 pt-2 first:pt-0">
+                                {subcat.categoryName}
+                              </p>
+                              {subcat.items.map((item) => (
+                                <a
+                                  key={item.name}
+                                  href={item.href}
+                                  onClick={() => setMobileMenuOpen(false)}
+                                  className="block rounded-md py-2 px-3 text-sm text-gray-300 hover:bg-gray-700 hover:text-white"
+                                >
+                                  {item.name}
+                                </a>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </DisclosurePanel>
+                    </Disclosure>
+                  ))}
+                  {navigation.other.map((item) => (
+                    <a
+                      key={item.name}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block rounded-md py-2.5 px-3 text-sm font-medium text-white hover:bg-gray-700"
+                    >
+                      {item.name}
+                    </a>
+                  ))}
+                </nav>
               </div>
             </div>
           </div>
