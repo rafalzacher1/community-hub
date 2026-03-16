@@ -8,6 +8,13 @@ run the commands from package.json file:
 6. dev: Similar to start, but specifically sets Webpack to development mode. If you only need one command to start your development environment, you might not need both start and dev.
 
 
+## Database & Cloudflare
+The app uses **SQLite** (no MongoDB). Data is stored in `data/ukseds.sqlite` (created automatically on first run).
+
+- **Local:** Uses [sql.js](https://sql.js.org/) (pure JavaScript, no native build). Same SQL works on **Cloudflare D1**.
+- **Cloudflare:** To use D1 in production, set `globalThis.DB` to your D1 binding in your Worker/Pages entry; the code in `lib/db.js` will use it when present. The schema in `lib/schema.sql` is compatible with D1.
+
+
 ## Security checks
 Packages:
 1. helmet: Helps secure your Express apps by setting various HTTP headers.

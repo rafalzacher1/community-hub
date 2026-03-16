@@ -4,7 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "tailwind:build": "postcss public/styles/tailwind.css -o public/styles/index.css",
+    "tailwind:build": "postcss src/styles/tailwind.css -o public/styles/index.css",
     "start": "concurrently \"nodemon app.js\" \"webpack serve --config webpack.config.js --mode development\"",
     "build": "webpack --mode production",
     "watch": "webpack --watch --mode development",
@@ -49,7 +49,6 @@
     "express-validator": "^7.2.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^6.8.0",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.9.16",
     "path": "^0.12.7",
@@ -60,6 +59,7 @@
     "react-router-dom": "^6.26.2",
     "react-scripts": "^5.0.1",
     "redux": "^5.0.1",
+    "sql.js": "1.11.0",
     "style-loader": "^4.0.0",
     "tailwindcss": "^3.4.10"
   }

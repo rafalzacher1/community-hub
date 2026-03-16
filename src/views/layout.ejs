@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link href="/styles/<%= typeof stylesheet === 'string' ? stylesheet : (page + '.css') %>" rel="stylesheet">
+  </head>
+  <body class="bg-gray-100 text-gray-900">
+    <div id="root"></div>
+    <% if (typeof pageData !== 'undefined' && pageData) { %>
+    <script>window.pageData = <%- JSON.stringify(pageData) %>;<% if (pageData.user_id) { %> window.userId = <%- JSON.stringify(pageData.user_id) %>;<% } %></script>
+    <% } %>
+    <script src="/js/<%= typeof script === 'string' ? script : (page + '.bundle.js') %>"></script>
+  </body>
+</html>

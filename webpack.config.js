@@ -3,25 +3,25 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 
 module.exports = {
   entry: {
-    index: './src/index.jsx',
-    register: './src/register.jsx',
-    login: './src/login.jsx',
-    passwordReset: './src/passwordReset.jsx',
-    error404: './src/error404.jsx',
-    forum: './src/forum.jsx',
-    events: './src/events.jsx',
-    general: './src/general.jsx',
-    profile: './src/profile.jsx',
-    about: './src/about.jsx',
-    hub: './src/templates/hub.jsx',
-    users: './src/users.jsx',
-    statsPage: './src/statsPage.jsx',
-    statsMail: './src/statsMail.jsx',
-    pages: './src/pages.jsx',
-    team: './src/team.jsx',
-    mail: './src/mail.jsx',
-    competition: './src/competition.jsx',
-    base: './src/templates/base.jsx',
+    index: path.join(__dirname, 'src', 'app', 'index.jsx'),
+    register: path.join(__dirname, 'src', 'app', 'register.jsx'),
+    login: path.join(__dirname, 'src', 'app', 'login.jsx'),
+    passwordReset: path.join(__dirname, 'src', 'app', 'passwordReset.jsx'),
+    error404: path.join(__dirname, 'src', 'app', 'error404.jsx'),
+    forum: path.join(__dirname, 'src', 'app', 'forum.jsx'),
+    events: path.join(__dirname, 'src', 'app', 'events.jsx'),
+    general: path.join(__dirname, 'src', 'app', 'general.jsx'),
+    profile: path.join(__dirname, 'src', 'app', 'profile.jsx'),
+    about: path.join(__dirname, 'src', 'app', 'about.jsx'),
+    hub: path.join(__dirname, 'src', 'app', 'templates', 'hub.jsx'),
+    users: path.join(__dirname, 'src', 'app', 'users.jsx'),
+    statsPage: path.join(__dirname, 'src', 'app', 'statsPage.jsx'),
+    statsMail: path.join(__dirname, 'src', 'app', 'statsMail.jsx'),
+    pages: path.join(__dirname, 'src', 'app', 'pages.jsx'),
+    team: path.join(__dirname, 'src', 'app', 'team.jsx'),
+    mail: path.join(__dirname, 'src', 'app', 'mail.jsx'),
+    competition: path.join(__dirname, 'src', 'app', 'competition.jsx'),
+    base: path.join(__dirname, 'src', 'app', 'templates', 'base.jsx'),
   },
   output: {
     path: path.resolve(__dirname, 'public/js'),
@@ -55,9 +55,28 @@ module.exports = {
     }),
   ],
   devServer: {
-    static: path.join(__dirname, 'public'),
+    // Only serve asset paths from public; leave /, /register, etc. for the proxy
+    static: [
+      { directory: path.join(__dirname, 'public/js'), publicPath: '/js' },
+      { directory: path.join(__dirname, 'public/styles'), publicPath: '/styles' },
+      { directory: path.join(__dirname, 'public/img'), publicPath: '/img' },
+    ],
     compress: true,
     port: 9000,
+    devMiddleware: {
+      writeToDisk: true,
+    },
+    // Proxy page and API requests to Express so http://localhost:9000 shows the app
+    proxy: [
+      {
+        context: (pathname) =>
+          !pathname.startsWith('/js') &&
+          !pathname.startsWith('/styles') &&
+          !pathname.startsWith('/img') &&
+          !pathname.startsWith('/webpack'),
+        target: 'http://localhost:5002',
+      },
+    ],
   },
   mode: 'development',
 };

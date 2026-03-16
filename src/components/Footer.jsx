@@ -99,68 +99,68 @@ export default function Example() {
         Footer
       </h2>
       <div className="mx-auto max-w-7xl px-6 pb-8 pt-20 sm:pt-24 lg:px-8 lg:pt-32">
-        <div className="xl:grid xl:grid-cols-3 xl:gap-8">
-          <div className="grid grid-cols-2 gap-8 xl:col-span-2">
-            <div className="md:grid md:grid-cols-2 md:gap-8">
-              <div>
-                <h3 className="text-sm font-semibold leading-6 text-white">Solutions</h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.solutions.map((item) => (
-                    <li key={item.name}>
-                      <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
-                        {item.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-semibold leading-6 text-white">Support</h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.support.map((item) => (
-                    <li key={item.name}>
-                      <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
-                        {item.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        {/* Desktop: links left, subscribe + address right. Tablet: stacked, full width, centered. Mobile: centered. */}
+        <div className="flex flex-col items-center gap-10 md:gap-12 md:w-full lg:flex-row lg:items-start lg:justify-between lg:gap-16 lg:items-start">
+          {/* Links: 2 cols mobile, 3 cols tablet (4th wraps), 4 cols desktop; centered on mobile/tablet, left on desktop */}
+          <div className="grid w-full max-w-md grid-cols-2 gap-8 text-center md:max-w-full md:grid-cols-3 lg:grid-cols-4 lg:flex-1 lg:max-w-2xl lg:text-left">
+            <div>
+              <h3 className="text-sm font-semibold leading-6 text-white">Solutions</h3>
+              <ul role="list" className="mt-6 space-y-4">
+                {navigation.solutions.map((item) => (
+                  <li key={item.name}>
+                    <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="md:grid md:grid-cols-2 md:gap-8">
-              <div>
-                <h3 className="text-sm font-semibold leading-6 text-white">Company</h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.company.map((item) => (
-                    <li key={item.name}>
-                      <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
-                        {item.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-10 md:mt-0">
-                <h3 className="text-sm font-semibold leading-6 text-white">Legal</h3>
-                <ul role="list" className="mt-6 space-y-4">
-                  {navigation.legal.map((item) => (
-                    <li key={item.name}>
-                      <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
-                        {item.name}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div>
+              <h3 className="text-sm font-semibold leading-6 text-white">Support</h3>
+              <ul role="list" className="mt-6 space-y-4">
+                {navigation.support.map((item) => (
+                  <li key={item.name}>
+                    <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold leading-6 text-white">Company</h3>
+              <ul role="list" className="mt-6 space-y-4">
+                {navigation.company.map((item) => (
+                  <li key={item.name}>
+                    <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="last:md:col-start-2 lg:col-start-auto">
+              <h3 className="text-sm font-semibold leading-6 text-white">Legal</h3>
+              <ul role="list" className="mt-6 space-y-4">
+                {navigation.legal.map((item) => (
+                  <li key={item.name}>
+                    <a href={item.href} className="text-sm leading-6 text-gray-300 hover:text-white">
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 xl:col-span-2">
-            <div className="mt-10 xl:mt-0">
+
+          {/* Subscribe + Address: right on desktop; full width and centered on tablet, centered on mobile */}
+          <div className="flex w-full max-w-md flex-col gap-10 md:max-w-full md:flex-row md:justify-center md:gap-12 lg:w-auto lg:max-w-sm lg:flex-col lg:gap-10 lg:flex-shrink-0 lg:justify-start">
+            <div className="text-center md:text-left">
               <h3 className="text-sm font-semibold leading-6 text-white">Subscribe to our newsletter</h3>
               <p className="mt-2 text-sm leading-6 text-gray-300">
                 The latest news, articles, and resources, sent to your inbox weekly.
               </p>
-              <form className="mt-6 sm:flex sm:max-w-md">
+              <form className="mx-auto mt-6 flex w-full max-w-full flex-col gap-3 sm:flex-row sm:items-center md:mx-0">
                 <label htmlFor="email-address" className="sr-only">
                   Email address
                 </label>
@@ -171,32 +171,28 @@ export default function Example() {
                   required
                   placeholder="Enter your email"
                   autoComplete="email"
-                  className="w-full min-w-0 appearance-none rounded-md border-0 bg-white/5 px-3 py-1.5 text-base text-white shadow-sm ring-1 ring-inset ring-white/10 placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-500 sm:w-64 sm:text-sm sm:leading-6 xl:w-full"
+                  className="min-w-0 flex-1 appearance-none rounded-md border-0 bg-white/5 px-3 py-1.5 text-base text-white shadow-sm ring-1 ring-inset ring-white/10 placeholder:text-gray-500 focus:ring-2 focus:ring-inset focus:ring-indigo-500 sm:text-sm sm:leading-6"
                 />
-                <div className="mt-4 sm:ml-4 sm:mt-0 sm:flex-shrink-0">
+                <div className="sm:flex-shrink-0">
                   <button
                     type="submit"
-                    className="flex w-full items-center justify-center rounded-md bg-indigo-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                    className="flex w-full items-center justify-center rounded-md bg-indigo-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:w-auto"
                   >
                     Subscribe
                   </button>
                 </div>
               </form>
             </div>
-
-            <div className="mt-10 xl:mt-0">
+            <div className="text-center md:mt-0 md:text-left">
               <h3 className="text-sm font-semibold leading-6 text-white">Our address</h3>
-              {/* <div className="max-w-lg mx-auto p-6 bg-white rounded-lg shadow-md"> */}
-                {/* <h2 className="text-2xl font-semibold text-gray-900 mb-4">Our Address</h2> */}
-                <p className="mt-2 text-sm leading-6 text-gray-300">27/29 South Lambeth Road</p>
-                <p className="mt-2 text-sm leading-6 text-gray-300">London</p>
-                <p className="mt-2 text-sm leading-6 text-gray-300">SW8 1SZ</p>
-              {/* </div> */}
+              <p className="mt-2 text-sm leading-6 text-gray-300">27/29 South Lambeth Road</p>
+              <p className="mt-1 text-sm leading-6 text-gray-300">London</p>
+              <p className="mt-1 text-sm leading-6 text-gray-300">SW8 1SZ</p>
             </div>
           </div>
         </div>
-        <div className="mt-16 border-t border-white/10 pt-8 sm:mt-20 md:flex md:items-center md:justify-between lg:mt-24">
-          <div className="flex space-x-6 md:order-2">
+        <div className="mt-16 flex flex-col items-center border-t border-white/10 pt-8 text-center sm:mt-20 lg:mt-24 lg:flex-row lg:justify-between lg:text-left">
+          <div className="flex space-x-6 lg:order-2">
             {navigation.social.map((item) => (
               <a key={item.name} href={item.href} className="text-gray-500 hover:text-gray-400">
                 <span className="sr-only">{item.name}</span>
@@ -204,7 +200,7 @@ export default function Example() {
               </a>
             ))}
           </div>
-          <p className="mt-8 text-xs leading-5 text-gray-400 md:order-1 md:mt-0">
+          <p className="mt-8 text-xs leading-5 text-gray-400 lg:order-1 lg:mt-0">
             &copy; 2020 Your Company, Inc. All rights reserved.
           </p>
         </div>
