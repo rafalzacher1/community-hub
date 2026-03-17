@@ -23,11 +23,12 @@ export default function Layout({ children, nav, bare = false }) {
 
   if (nav) {
     return (
-      <>
+      <div className="flex min-h-screen flex-col">
         <Suspense fallback={LOADING}>
           <Header />
         </Suspense>
-        <div className="mx-auto max-w-7xl lg:flex lg:gap-x-16 lg:px-8">
+        {/* Dashboard area fills viewport below header so footer is below the fold */}
+        <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-7xl flex-1 flex-col lg:flex-row lg:gap-x-16 lg:px-8">
           <Suspense fallback={LOADING}>
             <Navigation currentPage={nav} />
           </Suspense>
@@ -36,7 +37,7 @@ export default function Layout({ children, nav, bare = false }) {
         <Suspense fallback={LOADING}>
           <Footer />
         </Suspense>
-      </>
+      </div>
     );
   }
 
