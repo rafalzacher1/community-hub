@@ -6,7 +6,7 @@ import Layout from '../components/Layout';
 const Login = lazy(() => import('../components/register/Login'));
 
 renderPage(
-  <Layout bare>
+  <Layout>
     <Login />
   </Layout>
 );

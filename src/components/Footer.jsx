@@ -98,7 +98,7 @@ export default function Example() {
       <h2 id="footer-heading" className="sr-only">
         Footer
       </h2>
-      <div className="mx-auto max-w-7xl px-6 pb-8 pt-20 sm:pt-24 lg:px-8 lg:pt-32">
+      <div className="mx-auto max-w-7xl px-6 pb-8 pt-10 sm:pt-12 lg:px-8 lg:pt-16">
         {/* Desktop: links left, subscribe + address right. Tablet: stacked, full width, centered. Mobile: centered. */}
         <div className="flex flex-col items-center gap-10 md:gap-12 md:w-full lg:flex-row lg:items-start lg:justify-between lg:gap-16 lg:items-start">
           {/* Links: 2 cols mobile, 4 cols tablet+ (all in one row), max 5 cols on desktop; centered on mobile/tablet, left on desktop */}
@@ -191,7 +191,7 @@ export default function Example() {
             </div>
           </div>
         </div>
-        <div className="mt-16 flex flex-col items-center border-t border-white/10 pt-8 text-center sm:mt-20 lg:mt-24 lg:flex-row lg:justify-between lg:text-left">
+        <div className="flex flex-col items-center border-t border-white/10 pt-8 text-center mt-8 sm:mt-10 lg:mt-12 lg:flex-row lg:justify-between lg:text-left">
           <div className="flex space-x-6 lg:order-2">
             {navigation.social.map((item) => (
               <a key={item.name} href={item.href} className="text-gray-500 hover:text-gray-400">

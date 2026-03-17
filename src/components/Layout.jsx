@@ -41,14 +41,17 @@ export default function Layout({ children, nav, bare = false }) {
   }
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <Suspense fallback={LOADING}>
         <Header />
       </Suspense>
-      <Suspense fallback={LOADING}>{children}</Suspense>
+      {/* Main fills the viewport below the header so footer is below the fold */}
+      <main className="flex min-h-[calc(100vh-4rem)] flex-1 flex-col">
+        <Suspense fallback={LOADING}>{children}</Suspense>
+      </main>
       <Suspense fallback={LOADING}>
         <Footer />
       </Suspense>
-    </>
+    </div>
   );
 }
