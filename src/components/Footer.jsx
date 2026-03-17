@@ -101,8 +101,8 @@ export default function Example() {
       <div className="mx-auto max-w-7xl px-6 pb-8 pt-20 sm:pt-24 lg:px-8 lg:pt-32">
         {/* Desktop: links left, subscribe + address right. Tablet: stacked, full width, centered. Mobile: centered. */}
         <div className="flex flex-col items-center gap-10 md:gap-12 md:w-full lg:flex-row lg:items-start lg:justify-between lg:gap-16 lg:items-start">
-          {/* Links: 2 cols mobile, 3 cols tablet (4th wraps), 4 cols desktop; centered on mobile/tablet, left on desktop */}
-          <div className="grid w-full max-w-md grid-cols-2 gap-8 text-center md:max-w-full md:grid-cols-3 lg:grid-cols-4 lg:flex-1 lg:max-w-2xl lg:text-left">
+          {/* Links: 2 cols mobile, 4 cols tablet+ (all in one row), max 5 cols on desktop; centered on mobile/tablet, left on desktop */}
+          <div className="grid w-full max-w-md grid-cols-2 gap-8 text-center md:max-w-full md:grid-cols-4 lg:grid-cols-5 lg:flex-1 lg:max-w-3xl lg:text-left">
             <div>
               <h3 className="text-sm font-semibold leading-6 text-white">Solutions</h3>
               <ul role="list" className="mt-6 space-y-4">
@@ -139,7 +139,7 @@ export default function Example() {
                 ))}
               </ul>
             </div>
-            <div className="last:md:col-start-2 lg:col-start-auto">
+            <div>
               <h3 className="text-sm font-semibold leading-6 text-white">Legal</h3>
               <ul role="list" className="mt-6 space-y-4">
                 {navigation.legal.map((item) => (
