@@ -10,7 +10,7 @@ export default function Example() {
     event.preventDefault(); // Prevent the default form submission
 
     try {
-      const response = await fetch('/auth/login', { // Update this URL if needed
+      const response = await fetch('/dashboard/login', { // Update this URL if needed
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -22,7 +22,7 @@ export default function Example() {
 
       if (response.ok) {
         setError(null);
-        window.location.href = '/auth/profile';
+        window.location.href = '/dashboard/profile';
 
         // Redirect or perform other actions on successful login
       } else {

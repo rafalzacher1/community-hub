@@ -6,7 +6,7 @@ import Layout from '../components/Layout';
 const Users = lazy(() => import('../components/membership/Users'));
 
 renderPage(
-  <Layout nav="/auth/users">
+  <Layout nav="/dashboard/users">
     <Users />
   </Layout>
 );

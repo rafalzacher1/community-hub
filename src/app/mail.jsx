@@ -6,7 +6,7 @@ import Layout from '../components/Layout';
 const Mail = lazy(() => import('../components/mail/Mail'));
 
 renderPage(
-  <Layout nav="/auth/mail">
+  <Layout nav="/dashboard/mail">
     <Mail />
   </Layout>
 );

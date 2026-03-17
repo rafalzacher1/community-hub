@@ -12,10 +12,10 @@ import {
 
 // Secondary navigation items
 const secondaryNavigation = [
-  { name: 'My Profile', href: '/auth/profile', icon: UserCircleIcon },
-  { name: 'Mail', href: '/auth/mail', icon: CreditCardIcon },
-  { name: 'Users', href: '/auth/users', icon: UsersIcon },
-  { name: 'Pages', href: '/auth/pages', icon: CreditCardIcon },
+  { name: 'My Profile', href: '/dashboard/profile', icon: UserCircleIcon },
+  { name: 'Mail', href: '/dashboard/mail', icon: CreditCardIcon },
+  { name: 'Users', href: '/dashboard/users', icon: UsersIcon },
+  { name: 'Pages', href: '/dashboard/pages', icon: CreditCardIcon },
 ]
 
 // function classNames(...classes) {

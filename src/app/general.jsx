@@ -6,7 +6,7 @@ import Layout from '../components/Layout';
 const General = lazy(() => import('../components/membership/user/General'));
 
 renderPage(
-  <Layout nav="/auth/profile">
+  <Layout nav="/dashboard/profile">
     <General />
   </Layout>
 );

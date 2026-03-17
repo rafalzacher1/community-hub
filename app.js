@@ -1,7 +1,7 @@
 const express = require("express");
 const path = require("path");
 const baseRoutes = require('./src/routes/base');
-const authRoutes = require('./src/routes/auth');
+const dashboardRoutes = require('./src/routes/dashboard');
 const adminRoutes = require('./src/routes/api');
 const db = require('./src/lib/db');
 require('dotenv').config();
@@ -19,7 +19,7 @@ const app = express();
 
 // Routes
 app.use('/', baseRoutes);
-app.use('/auth', authRoutes);
+app.use('/dashboard', dashboardRoutes);
 app.use('/api', adminRoutes); // Add protected routes here
 
 // Set EJS as templating engine

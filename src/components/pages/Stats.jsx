@@ -126,7 +126,7 @@ export default function Example() {
       alert(result.message);
 
       setNewSlug(newSlug);
-      window.location.href = `/auth/page/edit/${newSlug}`;
+      window.location.href = `/dashboard/page/edit/${newSlug}`;
     } catch (err) {
       setError(err.message);
     }

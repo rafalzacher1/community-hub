@@ -101,7 +101,7 @@ export default function Example() {
 
           {/* Create Button */}
           <a
-            href="/auth/page/new"
+            href="/dashboard/page/new"
             className="ml-4 inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             Create
@@ -151,7 +151,7 @@ export default function Example() {
                       {page.status}
                     </td>
                     <td className="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-0">
-                      <a href={`/auth/page/edit/${page.slug}`} className="text-indigo-600 hover:text-indigo-900">
+                      <a href={`/dashboard/page/edit/${page.slug}`} className="text-indigo-600 hover:text-indigo-900">
                         Edit
                       </a>
                     </td>

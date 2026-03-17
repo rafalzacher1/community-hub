@@ -10,7 +10,7 @@ export default function Example() {
     event.preventDefault(); // Prevent the default form submission
 
     try {
-      const response = await fetch('/auth/reset-password', { // Update this URL if needed
+      const response = await fetch('/dashboard/reset-password', { // Update this URL if needed
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

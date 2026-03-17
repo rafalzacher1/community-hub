@@ -11,10 +11,10 @@ const profile = {
 
 // Profile links for logged-in users
 const profileLinks = [
-  { name: 'Your Profile', href: '/auth/profile' },
+  { name: 'Your Profile', href: '/dashboard/profile' },
   { name: 'Settings', href: '#' },
   { name: 'My tickets', href: '#'},
-  { name: 'Sign out', href: '/auth/logout' },
+  { name: 'Sign out', href: '/dashboard/logout' },
 ];
 
 const navigation = {
@@ -209,7 +209,7 @@ export default function Example() {
   useEffect(() => {
     async function checkSession() {
       try {
-        const response = await fetch('/auth/check-session'); // Your API to check session
+        const response = await fetch('/dashboard/check-session'); // Your API to check session
         if (response.ok) {
           setIsLoggedIn(true); // Set as logged in if session is valid
         } else {
