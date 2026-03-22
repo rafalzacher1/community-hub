@@ -1,0 +1,80 @@
+import type { Route } from "./+types/profile.$userId";
+import type { UpdateUserRow, User } from "../lib/db.server";
+import { getUserById } from "../lib/services/users.server";
+import { updateUser } from "../lib/db.server";
+import { stringifyProfileExtra } from "../lib/membership-registration-fields";
+import { jsonResponse, jsonError } from "../lib/api";
+
+function publicUserJson(user: User) {
+  const { password: _p, ...rest } = user;
+  return rest;
+}
+
+export async function loader({ context, params }: Route.LoaderArgs) {
+  const userId = params.userId;
+  if (!userId) return jsonError("User not found", 404);
+  const id = parseInt(userId, 10);
+  if (!Number.isFinite(id)) return jsonError("User not found", 404);
+  const user = await getUserById(context.cloudflare.env.DB, id);
+  if (!user) return jsonError("User not found", 404);
+  return jsonResponse(publicUserJson(user));
+}
+
+type UpdateProfileBody = {
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  studentEmail?: string | null;
+  country?: string | null;
+  city?: string | null;
+  dob?: string | null;
+  website?: string | null;
+  facebook?: string | null;
+  twitterX?: string | null;
+  instagram?: string | null;
+  linkedin?: string | null;
+  about?: string | null;
+  /** Replace custom registration keys (object of string values). */
+  profileExtra?: Record<string, string> | null;
+};
+
+export async function action({ context, request, params }: Route.ActionArgs) {
+  if (request.method !== "PATCH" && request.method !== "POST") return jsonError("Method not allowed", 405);
+  const userId = params.userId;
+  if (!userId) return jsonError("User not found", 404);
+  const id = parseInt(userId, 10);
+  if (!Number.isFinite(id)) return jsonError("User not found", 404);
+  let body: UpdateProfileBody;
+  try {
+    body = (await request.json()) as UpdateProfileBody;
+  } catch {
+    return jsonError("Invalid JSON", 400);
+  }
+  const db = context.cloudflare.env.DB;
+  const patch: UpdateUserRow = {
+    firstName: body.firstName,
+    lastName: body.lastName,
+    email: body.email,
+    studentEmail: body.studentEmail,
+    country: body.country,
+    city: body.city,
+    dob: body.dob,
+    website: body.website,
+    facebook: body.facebook,
+    twitterX: body.twitterX,
+    instagram: body.instagram,
+    linkedin: body.linkedin,
+    about: body.about,
+  };
+  if (body.profileExtra !== undefined) {
+    const ex = body.profileExtra;
+    patch.profileExtra =
+      ex && typeof ex === "object" ? stringifyProfileExtra(ex as Record<string, string>) : "{}";
+  }
+  await updateUser(db, id, patch);
+  return jsonResponse({ message: "Profile updated" });
+}
+
+export default function ApiProfile() {
+  return null;
+}

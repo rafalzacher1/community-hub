@@ -1,0 +1,127 @@
+import type { Route } from "./+types/memberships";
+import {
+  getMembershipsWithRegistrationFields,
+  insertMembership,
+  renameMembership,
+  reassignMembershipAndDelete,
+  updateMembershipRegistrationFields,
+} from "../lib/db.server";
+import { validateRegistrationFieldDefs } from "../lib/membership-registration-fields";
+import { jsonResponse, jsonError } from "../lib/api";
+
+export async function loader({ context }: Route.LoaderArgs) {
+  const db = context.cloudflare?.env?.DB;
+  const list = db ? await getMembershipsWithRegistrationFields(db) : [];
+  return jsonResponse(list);
+}
+
+type ActionBody =
+  | {
+      action: "create";
+      name: string;
+      description?: string;
+      permissions?: string[];
+      registrationFields?: unknown;
+    }
+  | { action: "delete"; name: string; reassignTo?: string | null }
+  | { action: "rename"; oldName: string; newName: string }
+  | { action: "setRegistrationFields"; name: string; registrationFields: unknown };
+
+export async function action({ context, request }: Route.ActionArgs) {
+  if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  let body: ActionBody;
+  try {
+    body = (await request.json()) as ActionBody;
+  } catch {
+    return jsonError("Invalid JSON", 400);
+  }
+  const db = context.cloudflare?.env?.DB;
+  if (!db) return jsonError("Database unavailable", 503);
+
+  if (body.action === "create") {
+    const name = String(body.name ?? "").trim();
+    if (!name) return jsonError("Name is required", 400);
+    const description = body.description != null ? String(body.description).trim() : "";
+    const permissions =
+      Array.isArray(body.permissions) && body.permissions.length > 0
+        ? JSON.stringify(body.permissions)
+        : null;
+    let registrationFieldsJson = "[]";
+    if (body.registrationFields != null) {
+      const v = validateRegistrationFieldDefs(body.registrationFields);
+      if (!v.ok) return jsonError(v.error, 400);
+      registrationFieldsJson = JSON.stringify(v.fields);
+    }
+    try {
+      await insertMembership(db, {
+        name,
+        description: description || null,
+        permissions,
+        registrationFieldsJson,
+      });
+      return jsonResponse({ message: "Membership type created", name }, 201);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("UNIQUE") || msg.toLowerCase().includes("unique")) {
+        return jsonError("A membership type with this name already exists", 409);
+      }
+      console.error("[api/memberships create]", e);
+      return jsonError("Failed to create membership type", 500);
+    }
+  }
+
+  if (body.action === "delete") {
+    const name = String(body.name ?? "").trim();
+    if (!name) return jsonError("Name is required", 400);
+    const reassignTo = body.reassignTo != null && body.reassignTo !== "" ? String(body.reassignTo).trim() : null;
+    try {
+      const { usersUpdated, deleted } = await reassignMembershipAndDelete(db, name, reassignTo);
+      if (!deleted) return jsonError("Membership type not found or invalid reassignment target", 400);
+      return jsonResponse({ message: `Reassigned ${usersUpdated} user(s).` });
+    } catch (e) {
+      console.error("[api/memberships delete]", e);
+      return jsonError(e instanceof Error ? e.message : "Failed to delete", 500);
+    }
+  }
+
+  if (body.action === "setRegistrationFields") {
+    const name = String(body.name ?? "").trim();
+    if (!name) return jsonError("Name is required", 400);
+    const v = validateRegistrationFieldDefs(body.registrationFields);
+    if (!v.ok) return jsonError(v.error, 400);
+    const json = JSON.stringify(v.fields);
+    try {
+      const changes = await updateMembershipRegistrationFields(db, name, json);
+      if (changes === 0) return jsonError("Membership type not found", 404);
+      return jsonResponse({ message: "Registration fields updated." });
+    } catch (e) {
+      console.error("[api/memberships setRegistrationFields]", e);
+      return jsonError("Failed to update registration fields", 500);
+    }
+  }
+
+  if (body.action === "rename") {
+    const oldName = String(body.oldName ?? "").trim();
+    const newName = String(body.newName ?? "").trim();
+    if (!oldName || !newName) return jsonError("oldName and newName are required", 400);
+    if (oldName === newName) return jsonResponse({ message: "No change." });
+    try {
+      const changes = await renameMembership(db, oldName, newName);
+      if (changes === 0) return jsonError("Membership type not found", 404);
+      return jsonResponse({ message: `Renamed to "${newName}".` });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes("UNIQUE") || msg.toLowerCase().includes("unique")) {
+        return jsonError("A membership type with that name already exists", 409);
+      }
+      console.error("[api/memberships rename]", e);
+      return jsonError("Failed to rename", 500);
+    }
+  }
+
+  return jsonError("Invalid action", 400);
+}
+
+export default function ApiMemberships() {
+  return null;
+}

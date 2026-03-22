@@ -1,0 +1,28 @@
+import type { Route } from "./+types/subscribe";
+import { subscribe as subscribeEmail } from "../lib/services/subscribe.server";
+import { jsonMessage, jsonError, jsonResponse } from "../lib/api";
+
+export async function action({ context, request }: Route.ActionArgs) {
+  if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  let email: string;
+  const contentType = request.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const body = (await request.json()) as { email?: string };
+    email = String(body?.email ?? "").trim();
+  } else {
+    const formData = await request.formData();
+    email = String(
+      formData.get("email") ?? formData.get("email-address") ?? ""
+    ).trim();
+  }
+  const env = context.cloudflare.env as { DB: D1Database; RESEND_API_KEY?: string };
+  const result = await subscribeEmail(env.DB, email, {
+    resendApiKey: env.RESEND_API_KEY,
+  });
+  if (!result.ok) return jsonResponse({ message: result.error }, 400);
+  return jsonMessage(result.message, 201);
+}
+
+export default function ApiSubscribe() {
+  return null;
+}
