@@ -2,6 +2,10 @@
 
 A generic community hub template using React Router v7, Cloudflare Workers, D1 (SQLite), and KV. All bindings are **local by default** (no remote Cloudflare resources required to run). Fork and customize for your own community.
 
+## Licence
+
+Community Hub is **source-available, not OSI open source**. You may use, modify, and share the software at no charge under the MIT licence, subject to the Commons Clause: you may not **Sell** the software (including offering paid hosting or paid support where the fee’s value comes mostly from this software). Running it for your own club, members, or organisation is allowed. Full terms are in [`LICENSE`](LICENSE). Third-party dependency licences are summarised in [`docs/dependency-licences.md`](docs/dependency-licences.md).
+
 ## Features
 
 - React Router v7 with loaders/actions
