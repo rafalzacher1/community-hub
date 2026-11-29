@@ -26,6 +26,9 @@ type ProfileApiData = {
   lastName?: string;
   email?: string;
   membership?: string;
+  phone?: string | null;
+  bio?: string | null;
+  customFields?: { label: string; value: string }[];
   profileExtra?: Record<string, unknown>;
 };
 
