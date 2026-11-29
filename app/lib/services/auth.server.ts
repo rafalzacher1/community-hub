@@ -113,27 +113,27 @@ export async function register(db: D1Database, input: RegisterInput): Promise<Re
   const existing = await getUserByEmail(db, email);
   if (existing) return { ok: false, error: "A user with this email already exists." };
   const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  // Registration always creates a plain member; never honor client-supplied membership/role.
-  const membershipId = await resolveMembershipId(db, "member");
-  const defs = await getRegistrationFieldsByMembershipId(db, membershipId);
+  const { createUnverifiedMember } = await import("../db.server");
+  const typeId = await resolveMembershipId(db, "member");
+  const defs = await getRegistrationFieldsByMembershipId(db, typeId);
 
   if (defs.length > 0) {
     const body = input as unknown as Record<string, unknown>;
     const mapped = mapDynamicRegistrationBody(defs, body);
     if (!mapped.ok) return { ok: false, error: mapped.error };
-    const row = buildDynamicCreateRow(email, hashedPassword, membershipId, mapped.columns, mapped.profileExtra);
+    const row = buildDynamicCreateRow(email, hashedPassword, null, mapped.columns, mapped.profileExtra);
     row.firstName = firstName;
     row.lastName = lastName;
-    await createUser(db, row);
+    await createUnverifiedMember(db, row);
     return { ok: true };
   }
 
-  const row = buildLegacyCreateRow(email, hashedPassword, membershipId, {
+  const row = buildLegacyCreateRow(email, hashedPassword, null, {
     ...input,
     firstName,
     lastName,
   });
-  await createUser(db, row);
+  await createUnverifiedMember(db, row);
   return { ok: true };
 }
 
@@ -161,7 +161,7 @@ export async function registerFromBody(db: D1Database, body: Record<string, unkn
     linkedin: str(body.linkedin),
     comments: str(body.comments),
   };
-  const membershipId = await resolveMembershipId(db, input.membership ?? null);
+  const membershipId = await resolveMembershipId(db, "member");
   const defs = await getRegistrationFieldsByMembershipId(db, membershipId);
   if (defs.length > 0) {
     Object.assign(input, body);
@@ -184,6 +184,11 @@ export async function login(
   if (!user) return { ok: false, error: "Invalid email or password." };
   if (user.status === "suspended") {
     return { ok: false, error: "This account has been suspended." };
+  }
+  const { isMemberEmailVerified } = await import("../membership-access.server");
+  const verified = await isMemberEmailVerified(context.cloudflare.env.DB, user.id);
+  if (!verified) {
+    return { ok: false, error: "Verify your email before signing in." };
   }
   const match = await bcrypt.compare(password, user.password);
   if (!match) return { ok: false, error: "Invalid email or password." };

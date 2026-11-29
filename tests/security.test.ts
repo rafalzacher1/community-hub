@@ -178,7 +178,10 @@ describe("registration membership", () => {
       return 2;
     });
     vi.spyOn(module, "getRegistrationFieldsByMembershipId").mockResolvedValue([]);
-    vi.spyOn(module, "createUser").mockImplementation(createUser as never);
+    vi.spyOn(module, "createUnverifiedMember").mockImplementation(async (_d, row) => {
+      inserted.membershipId = row.membershipId ?? null;
+      return { memberId: 1 };
+    });
 
     const result = await register(db, {
       email: "new@example.com",
@@ -189,7 +192,7 @@ describe("registration membership", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(inserted.membershipId).toBe(2);
+    expect(inserted.membershipId).toBeNull();
     vi.restoreAllMocks();
   });
 });

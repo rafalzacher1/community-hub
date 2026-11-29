@@ -31,9 +31,9 @@ describe("registration", () => {
       return 2;
     });
     vi.spyOn(db, "getRegistrationFieldsByMembershipId").mockResolvedValue([]);
-    vi.spyOn(db, "createUser").mockImplementation(async (_d, row) => {
+    vi.spyOn(db, "createUnverifiedMember").mockImplementation(async (_d, row) => {
       inserted.membershipId = row.membershipId ?? null;
-      return { lastInsertRowid: "1" };
+      return { memberId: 1 };
     });
 
     const result = await registerFromBody(dbStub, {
@@ -44,7 +44,7 @@ describe("registration", () => {
       membership: "admin",
     });
     expect(result.ok).toBe(true);
-    expect(inserted.membershipId).toBe(2);
+    expect(inserted.membershipId).toBeNull();
     expect(isAdmin({ membership: "Member" })).toBe(false);
   });
 });

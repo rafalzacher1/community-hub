@@ -1,12 +1,12 @@
 import type { Route } from "./+types/profile";
-import { requireCanDashboard, toSafeUser, type DbSessionContext } from "../../lib/auth.server";
+import { requireMembersAreaDashboard, toSafeUser, type DbSessionContext } from "../../lib/auth.server";
 
 export function meta() {
   return [{ title: "Profile" }];
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  const { dbUser: user } = await requireCanDashboard(
+  const { dbUser: user } = await requireMembersAreaDashboard(
     request,
     context as DbSessionContext,
     "view_own_profile",

@@ -14,6 +14,7 @@ describe("setup migration index", () => {
     expect(files[0]).toMatch(/^0001_/);
     expect(files.every((f) => /^\d+_.+\.sql$/.test(f))).toBe(true);
     expect(files.some((f) => f.startsWith("0005_"))).toBe(true);
+    expect(files.some((f) => f.startsWith("0006_"))).toBe(true);
   });
 });
 

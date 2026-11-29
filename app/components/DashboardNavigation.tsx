@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { requireCanDashboard, type DbSessionContext } from "../lib/auth.server";
+import { requireMembersAreaDashboard, type DbSessionContext } from "../lib/auth.server";
 import { listPages } from "../lib/services/pages.server";
 import Loading from "./Loading";
 
@@ -31,7 +31,7 @@ export async function loader({
   context: LoaderContext;
   request: Request;
 }) {
-  await requireCanDashboard(request, context as DbSessionContext, "site_admin_operations");
+  await requireMembersAreaDashboard(request, context as DbSessionContext, "site_admin_operations");
   const pages = await listPages(context.cloudflare?.env?.DB);
   return { pages };
 }

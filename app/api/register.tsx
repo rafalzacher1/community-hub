@@ -1,7 +1,6 @@
 import type { Route } from "./+types/register";
 import ApiResourceRoute from "../lib/api-resource";
 import { apiRouteHeaders } from "../lib/api-route.server";
-import { registerFromBody } from "../lib/services/auth.server";
 import { jsonMessage, jsonResponse } from "../lib/api";
 import {
   allowPublicContent,
@@ -9,6 +8,8 @@ import {
   enforceRateLimit,
   type DbSessionContext,
 } from "../lib/auth.server";
+import { resolvePublicMembershipTypeId } from "../lib/membership/signup.server";
+import { signupWithMembershipType } from "../lib/services/signup-flow.server";
 
 export async function loader() {
   allowPublicContent("auth_account_recovery");
@@ -29,17 +30,34 @@ export async function action({ context, request }: Route.ActionArgs) {
   if (contentType.includes("application/json")) {
     body = (await request.json()) as Record<string, unknown>;
   } else {
-    body = Object.fromEntries(
-      (await request.formData()).entries()
-    ) as Record<string, unknown>;
+    body = Object.fromEntries((await request.formData()).entries()) as Record<string, unknown>;
   }
 
-  const result = await registerFromBody(context.cloudflare.env.DB, body);
+  const db = context.cloudflare.env.DB;
+  const membershipTypeId =
+    Number(body.membershipTypeId) ||
+    (await resolvePublicMembershipTypeId(db, String(body.membership ?? ""))) ||
+    0;
+  if (!membershipTypeId) {
+    return jsonResponse({ message: "Choose a membership type." }, 400);
+  }
+
+  const result = await signupWithMembershipType(db, context.cloudflare.env, request, {
+    email: String(body.email ?? ""),
+    password: String(body.password ?? ""),
+    firstName: String(body.firstName ?? ""),
+    lastName: String(body.lastName ?? ""),
+    membershipTypeId,
+    body,
+  });
 
   if (!result.ok) {
     return jsonResponse({ message: result.error }, 400);
   }
-  return jsonMessage("User registered successfully", 201);
+  return jsonMessage(
+    "Check your email for a verification link to complete signup.",
+    201,
+  );
 }
 
 export const headers = apiRouteHeaders;

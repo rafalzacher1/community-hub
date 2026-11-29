@@ -42,6 +42,7 @@ const ROUTE_CAN_MARKERS = [
 	"allowPublicContent",
 	"requireCanSession",
 	"requireCanDashboard",
+	"requireMembersAreaDashboard",
 ] as const;
 
 export function routeUsesCanGuard(source: string): boolean {
@@ -117,6 +118,25 @@ async function loadDbUser(
 	if (!user) return null;
 	if (user.status === "suspended") return null;
 	return user;
+}
+
+/** Dashboard and members-only routes: verified email + active membership (site admins exempt). */
+export async function requireMembersAreaDashboard(
+	request: Request,
+	context: DbSessionContext,
+	action: PermissionAction = "view_own_profile",
+): Promise<CanSessionResult> {
+	const result = await requireCanDashboard(request, context, action);
+	if (result.dbUser.siteRole === "site_admin") return result;
+	const { canAccessMembersArea, isMemberEmailVerified } = await import(
+		"./membership-access.server"
+	);
+	const verified = await isMemberEmailVerified(context.cloudflare.env.DB, result.dbUser.id);
+	if (!canAccessMembersArea(result.dbUser, result.permissionUser, verified)) {
+		if (!verified) throw redirect("/awaiting-verification");
+		throw redirect("/application-pending");
+	}
+	return result;
 }
 
 export type CanSessionResult = {
