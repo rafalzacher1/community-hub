@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS custom_field_defs (
   required INTEGER NOT NULL DEFAULT 0,
   visibility TEXT NOT NULL DEFAULT 'public',
   membership_type_id INTEGER REFERENCES membership_types(id) ON DELETE CASCADE,
+  context_id INTEGER,
   sort_order INTEGER NOT NULL DEFAULT 0,
   archived_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
@@ -109,6 +110,7 @@ CREATE TABLE IF NOT EXISTS custom_field_defs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_custom_field_defs_type_id ON custom_field_defs(membership_type_id);
+CREATE INDEX IF NOT EXISTS idx_custom_field_defs_scope_context ON custom_field_defs(scope, context_id);
 
 CREATE TABLE IF NOT EXISTS custom_field_values (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
