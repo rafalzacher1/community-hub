@@ -12,6 +12,7 @@
 		"preview": "pnpm run build && vite preview",
 		"typecheck": "pnpm run cf-typegen && react-router typegen && tsc -b",
 		"db:bundle-schema": "bash scripts/bundle-schema.sh",
+		"seed:local": "node scripts/seed-local.mjs",
 		"setup": "node scripts/setup/run.mjs",
 		"test": "vitest run",
 		"test:watch": "vitest",

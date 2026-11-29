@@ -20,14 +20,14 @@
 		{
 			"binding": "DB",
 			"database_name": "community_hub",
-			"database_id": "REPLACE_AFTER_CREATING_REMOTE_D1"
+			"database_id": "d1-id"
 		}
 	],
 	"kv_namespaces": [
 		{
 			"binding": "SESSION_KV",
-			"id": "REPLACE_WITH_YOUR_SESSION_KV_NAMESPACE_ID",
-			"preview_id": "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
+			"id": "kv-id",
+			"preview_id": "kv-id"
 		}
 	],
 	"r2_buckets": [

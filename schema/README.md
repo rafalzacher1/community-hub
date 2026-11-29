@@ -1,26 +1,20 @@
-# Database schema (source of truth)
+# Database schema (M4 source of truth)
 
-One SQL file per table under **`tables/`**, in dependency order:
+SQL fragments under **`tables/`**, applied in filename order:
 
-| File | Table |
-|------|--------|
-| `01_memberships.sql` | `memberships` |
-| `02_users.sql` | `users` (+ indexes) |
-| `03_pages.sql` | `pages` (+ index) |
-| `04_subscribers.sql` | `subscribers` |
-| `05_navigation.sql` | `navigation` |
-| `06_mail.sql` | `mail` (+ index) |
+| File | Contents |
+|------|----------|
+| `01_core.sql` | `settings`, `members`, `membership_types`, `memberships`, history, custom fields |
+| `02_groups_events.sql` | Groups, events, registrations, calendar tokens |
+| `03_forum_comms.sql` | Forum, `campaigns` (replaces `mail`), subscribers, comms |
+| `04_admin_pages.sql` | Payments, audit, privacy, `pages`, `navigation`, `schema_migrations` |
 
-**Apply to D1 / SQLite** (must run in this order):
+**Bundled file:** Run `pnpm run db:bundle-schema` after edits to regenerate root **`schema.sql`**.
 
 ```bash
-for f in schema/tables/*.sql; do npx wrangler d1 execute community_hub --local --file="$f"; done
+pnpm exec wrangler d1 execute community_hub --local --file=schema.sql
 ```
 
-(Use `--remote` for production; replace `community_hub` with your database name from `wrangler.jsonc`.)
+**Local sample data (opt-in, never remote):** `COMMUNITY_HUB_SEED_LOCAL=yes pnpm run seed:local`
 
-**Bundled file:** The repo root **`schema.sql`** is generated from these fragments so a single `wrangler d1 execute … --file=schema.sql` still works. After editing any file in `schema/tables/`, run:
-
-```bash
-pnpm run db:bundle-schema
-```
+**Remote upgrades:** `pnpm run setup` applies pending `migrations/*.sql`, including `0005_m4_data_model.sql` for databases still on the legacy tables.

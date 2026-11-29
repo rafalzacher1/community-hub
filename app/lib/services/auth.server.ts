@@ -187,6 +187,8 @@ export async function login(
   }
   const match = await bcrypt.compare(password, user.password);
   if (!match) return { ok: false, error: "Invalid email or password." };
+  const { touchMemberLogin } = await import("../db.server");
+  await touchMemberLogin(context.cloudflare.env.DB, user.id);
   const { sessionId } = await setSession(context, { id: String(user.id), email: user.email });
   return { ok: true, sessionId };
 }

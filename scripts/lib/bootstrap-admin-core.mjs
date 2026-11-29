@@ -14,22 +14,22 @@ export async function hashAdminPassword(password) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
-/** SQL that creates admin membership and user if no admin exists yet. */
+/** SQL that creates a site_admin member if none exists (no demo admin, no admin membership type). */
 export function buildBootstrapAdminSql(email, passwordHash) {
   return `
-INSERT OR IGNORE INTO memberships (name) VALUES ('admin');
-INSERT INTO users (email, password, membership_id, firstName, lastName, status)
+INSERT INTO members (email, password_hash, first_name, last_name, site_role, account_status, created_at, updated_at)
 SELECT
   '${sqlEscape(email)}',
   '${sqlEscape(passwordHash)}',
-  (SELECT id FROM memberships WHERE lower(name) = 'admin' LIMIT 1),
   'Admin',
   'User',
-  'active'
+  'site_admin',
+  'active',
+  strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+  strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 WHERE NOT EXISTS (
-  SELECT 1 FROM users u
-  JOIN memberships m ON m.id = u.membership_id
-  WHERE lower(m.name) = 'admin'
+  SELECT 1 FROM members
+  WHERE site_role = 'site_admin' AND deleted_at IS NULL
 );
 `.trim();
 }

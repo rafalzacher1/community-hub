@@ -1,16 +1,15 @@
 /**
- * Data layer for Cloudflare D1. Used only in loaders/actions (server).
- * D1Database is provided by worker-configuration.d.ts (wrangler types).
+ * Data layer for Cloudflare D1 (M4 schema).
  */
 
 import type { RegistrationFieldDef } from "./membership-registration-fields";
-import { parseProfileExtra, parseRegistrationFields } from "./membership-registration-fields";
 
 export type User = {
   id: number;
   email: string;
   password: string;
   membership: string | null;
+  siteRole: "member" | "site_admin";
   firstName: string | null;
   lastName: string | null;
   about: string | null;
@@ -26,7 +25,6 @@ export type User = {
   instagram: string | null;
   linkedin: string | null;
   comments: string | null;
-  /** Parsed from users.profile_extra JSON; custom registration keys. */
   profileExtra: Record<string, string>;
   status: string | null;
   createdAt: string | null;
@@ -38,6 +36,8 @@ export type Page = {
   title: string;
   content: string | null;
   status: string | null;
+  visibility: string | null;
+  publishedAt: string | null;
   createdAt: string | null;
 };
 
@@ -47,7 +47,7 @@ export type Subscriber = {
   createdAt: string | null;
 };
 
-/** Normalized mail row (columns, not JSON blob). */
+/** Campaign row mapped for legacy mail UI. */
 export type MailRow = {
   id: number;
   slug: string;
@@ -67,102 +67,152 @@ export type MailRow = {
 
 type D1Result = { meta: { last_row_id: number | undefined; changes: number } };
 
-const USER_SELECT = `
-  u.id, u.email, u.password, u.firstName, u.lastName, u.about, u.photo,
-  u.studentEmail, u.country, u.city, u.dob, u.spaceWord, u.website,
-  u.facebook, u.twitterX, u.instagram, u.linkedin, u.comments, u.profile_extra, u.status, u.createdAt,
-  m.name AS membership
+const MEMBER_SELECT = `
+  m.id, m.email, m.password_hash AS password, m.first_name AS firstName, m.last_name AS lastName,
+  m.bio AS about, m.photo_key AS photo, m.site_role AS siteRole, m.account_status AS status, m.created_at AS createdAt,
+  mt.name AS membership
 `;
 
+const ACTIVE_MEMBERSHIP_JOIN = `
+  FROM members m
+  LEFT JOIN memberships ms ON ms.member_id = m.id AND ms.ended_at IS NULL
+    AND ms.status IN ('active', 'pending')
+  LEFT JOIN membership_types mt ON mt.id = ms.type_id AND mt.archived_at IS NULL
+`;
+
+function slugifyName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || `type-${Date.now()}`;
+}
+
 function rowToUser(r: Record<string, unknown>): User {
+  const siteRole = String(r.siteRole ?? "member") === "site_admin" ? "site_admin" : "member";
   return {
     id: Number(r.id),
     email: String(r.email),
     password: String(r.password),
     membership: r.membership != null ? String(r.membership) : null,
+    siteRole,
     firstName: r.firstName != null ? String(r.firstName) : null,
     lastName: r.lastName != null ? String(r.lastName) : null,
     about: r.about != null ? String(r.about) : null,
     photo: r.photo != null ? String(r.photo) : null,
-    studentEmail: r.studentEmail != null ? String(r.studentEmail) : null,
-    country: r.country != null ? String(r.country) : null,
-    city: r.city != null ? String(r.city) : null,
-    dob: r.dob != null ? String(r.dob) : null,
-    spaceWord: r.spaceWord != null ? String(r.spaceWord) : null,
-    website: r.website != null ? String(r.website) : null,
-    facebook: r.facebook != null ? String(r.facebook) : null,
-    twitterX: r.twitterX != null ? String(r.twitterX) : null,
-    instagram: r.instagram != null ? String(r.instagram) : null,
-    linkedin: r.linkedin != null ? String(r.linkedin) : null,
-    comments: r.comments != null ? String(r.comments) : null,
-    profileExtra: parseProfileExtra(r.profile_extra != null ? String(r.profile_extra) : null),
+    studentEmail: null,
+    country: null,
+    city: null,
+    dob: null,
+    spaceWord: null,
+    website: null,
+    facebook: null,
+    twitterX: null,
+    instagram: null,
+    linkedin: null,
+    comments: null,
+    profileExtra: {},
     status: r.status != null ? String(r.status) : "active",
     createdAt: r.createdAt != null ? String(r.createdAt) : null,
   };
 }
 
-function rowToMailRow(r: Record<string, unknown>): MailRow {
-  return {
-    id: Number(r.id),
-    slug: String(r.slug ?? ""),
-    title: String(r.title ?? ""),
-    status: String(r.status ?? "active"),
-    subject: String(r.subject ?? ""),
-    bodyType: String(r.bodyType ?? "plain"),
-    bodyPlain: String(r.bodyPlain ?? ""),
-    bodyHtml: String(r.bodyHtml ?? ""),
-    recipientTypes: String(r.recipientTypes ?? "[]"),
-    scheduleMode: String(r.scheduleMode ?? "now"),
-    scheduledAt: r.scheduledAt != null ? String(r.scheduledAt) : null,
-    scheduleInterval: String(r.scheduleInterval ?? "daily"),
-    recurringTime: String(r.recurringTime ?? "09:00"),
-    createdAt: r.createdAt != null ? String(r.createdAt) : null,
-  };
+async function loadProfileExtra(
+  db: D1Database,
+  memberId: number
+): Promise<Record<string, string>> {
+  const res = await db
+    .prepare(
+      `SELECT d.key, v.value FROM custom_field_values v
+       JOIN custom_field_defs d ON d.id = v.field_id
+       WHERE v.entity_type = 'member' AND v.entity_id = ?`
+    )
+    .bind(memberId)
+    .all<{ key: string; value: string | null }>();
+  const out: Record<string, string> = {};
+  for (const row of res.results ?? []) {
+    if (row.value != null) out[row.key] = String(row.value);
+  }
+  return out;
+}
+
+async function enrichUser(db: D1Database, user: User): Promise<User> {
+  const profileExtra = await loadProfileExtra(db, user.id);
+  return { ...user, profileExtra };
 }
 
 export function getUserByEmail(db: D1Database, email: string): Promise<User | null> {
-  const row = db
-    .prepare(`SELECT ${USER_SELECT} FROM users u LEFT JOIN memberships m ON m.id = u.membership_id WHERE u.email = ?`)
+  return db
+    .prepare(`SELECT ${MEMBER_SELECT} ${ACTIVE_MEMBERSHIP_JOIN} WHERE m.email = ? AND m.deleted_at IS NULL`)
     .bind(email)
-    .first();
-  return row.then((r: Record<string, unknown> | null) => (r ? rowToUser(r) : null));
+    .first<Record<string, unknown>>()
+    .then(async (r) => {
+      if (!r) return null;
+      const user = rowToUser(r);
+      return enrichUser(db, user);
+    });
 }
 
 export function getUserById(db: D1Database, id: number): Promise<User | null> {
-  const row = db
-    .prepare(`SELECT ${USER_SELECT} FROM users u LEFT JOIN memberships m ON m.id = u.membership_id WHERE u.id = ?`)
+  return db
+    .prepare(`SELECT ${MEMBER_SELECT} ${ACTIVE_MEMBERSHIP_JOIN} WHERE m.id = ? AND m.deleted_at IS NULL`)
     .bind(id)
-    .first();
-  return row.then((r: Record<string, unknown> | null) => (r ? rowToUser(r) : null));
+    .first<Record<string, unknown>>()
+    .then(async (r) => {
+      if (!r) return null;
+      const user = rowToUser(r);
+      return enrichUser(db, user);
+    });
 }
 
 export function getUsers(db: D1Database): Promise<User[]> {
   return db
-    .prepare(`SELECT ${USER_SELECT} FROM users u LEFT JOIN memberships m ON m.id = u.membership_id ORDER BY u.id`)
-    .all()
-    .then((res: { results?: Record<string, unknown>[] }) =>
-      (res.results || []).map((r) => rowToUser(r))
-    );
+    .prepare(`SELECT ${MEMBER_SELECT} ${ACTIVE_MEMBERSHIP_JOIN} WHERE m.deleted_at IS NULL ORDER BY m.id`)
+    .all<Record<string, unknown>>()
+    .then(async (res) => {
+      const users = (res.results ?? []).map((r) => rowToUser(r));
+      return Promise.all(users.map((u) => enrichUser(db, u)));
+    });
 }
 
-/** Map registration form values (member / branch / alumni) to canonical membership names. */
 const REGISTRATION_MEMBERSHIP_LABELS: Record<string, string> = {
   member: "Member",
+  contributor: "Contributor",
   branch: "Branch",
   alumni: "Alumni & Friends",
 };
 
-/** Resolve or create a membership row; returns id, or null if input empty. */
+async function findMembershipTypeId(db: D1Database, label: string): Promise<number | null> {
+  const bySlug = await db
+    .prepare("SELECT id FROM membership_types WHERE lower(slug) = lower(?) AND archived_at IS NULL")
+    .bind(label)
+    .first<{ id: number }>();
+  if (bySlug) return Number(bySlug.id);
+  const byName = await db
+    .prepare("SELECT id FROM membership_types WHERE lower(name) = lower(?) AND archived_at IS NULL")
+    .bind(label)
+    .first<{ id: number }>();
+  return byName ? Number(byName.id) : null;
+}
+
 export async function resolveMembershipId(db: D1Database, raw: string | null | undefined): Promise<number | null> {
   if (raw == null || String(raw).trim() === "") return null;
   const trimmed = String(raw).trim();
   const displayName = REGISTRATION_MEMBERSHIP_LABELS[trimmed.toLowerCase()] ?? trimmed;
-  const existing = await db
-    .prepare("SELECT id FROM memberships WHERE lower(name) = lower(?)")
-    .bind(displayName)
-    .first<{ id: number }>();
-  if (existing) return Number(existing.id);
-  const ins = await db.prepare("INSERT INTO memberships (name) VALUES (?)").bind(displayName).run();
+  const existing = await findMembershipTypeId(db, trimmed.toLowerCase());
+  if (existing) return existing;
+  const byName = await findMembershipTypeId(db, displayName);
+  if (byName) return byName;
+  const slug = slugifyName(displayName);
+  const ins = await db
+    .prepare(
+      `INSERT INTO membership_types (name, slug, description, is_public, sort_order)
+       VALUES (?, ?, NULL, 1, 0)`
+    )
+    .bind(displayName, slug)
+    .run();
   const newId = ins.meta.last_row_id;
   return newId != null ? Number(newId) : null;
 }
@@ -175,6 +225,8 @@ export type CreateUserRow = {
   about?: string | null;
   photo?: string | null;
   email?: string | null;
+  profileExtraJson?: string | null;
+  /** Legacy M3 keys — stored in custom_field_values when defs exist. */
   studentEmail?: string | null;
   country?: string | null;
   city?: string | null;
@@ -186,44 +238,104 @@ export type CreateUserRow = {
   instagram?: string | null;
   linkedin?: string | null;
   comments?: string | null;
-  /** JSON string for users.profile_extra */
-  profileExtraJson?: string | null;
 };
 
-export function createUser(db: D1Database, row: CreateUserRow): Promise<{ lastInsertRowid: string }> {
-  const profileJson = row.profileExtraJson != null && row.profileExtraJson !== "" ? row.profileExtraJson : "{}";
-  const stmt = db
-    .prepare(
-      `INSERT INTO users (membership_id, firstName, lastName, password, about, photo, email, studentEmail, country, city, dob, spaceWord, website, facebook, twitterX, instagram, linkedin, comments, profile_extra) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
+export async function createUser(db: D1Database, row: CreateUserRow): Promise<{ lastInsertRowid: string }> {
+  const now = new Date().toISOString();
+  const stmt = db.prepare(
+    `INSERT INTO members (email, password_hash, first_name, last_name, bio, photo_key, site_role, account_status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'member', 'active', ?, ?)`
+  );
+  const ins = await stmt
     .bind(
-      row.membershipId ?? null,
+      row.email ?? "",
+      row.password ?? "",
       row.firstName ?? null,
       row.lastName ?? null,
-      row.password ?? null,
       row.about ?? null,
       row.photo ?? null,
-      row.email ?? null,
-      row.studentEmail ?? null,
-      row.country ?? null,
-      row.city ?? null,
-      row.dob ?? null,
-      row.spaceWord ?? null,
-      row.website ?? null,
-      row.facebook ?? null,
-      row.twitterX ?? null,
-      row.instagram ?? null,
-      row.linkedin ?? null,
-      row.comments ?? null,
-      profileJson
-    );
-  return stmt.run().then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
+      now,
+      now
+    )
+    .run();
+  const memberId = ins.meta.last_row_id != null ? Number(ins.meta.last_row_id) : 0;
+  if (row.membershipId != null && memberId > 0) {
+    await db
+      .prepare(
+        `INSERT INTO memberships (member_id, type_id, status, joined_at, current_period_start, created_at, updated_at)
+         VALUES (?, ?, 'active', ?, ?, ?, ?)`
+      )
+      .bind(memberId, row.membershipId, now, now, now, now)
+      .run();
+  }
+  if (memberId > 0) {
+    const legacyExtras: Record<string, string> = {};
+    for (const [key, val] of [
+      ["studentEmail", row.studentEmail],
+      ["country", row.country],
+      ["city", row.city],
+      ["dob", row.dob],
+      ["website", row.website],
+      ["facebook", row.facebook],
+      ["twitterX", row.twitterX],
+      ["instagram", row.instagram],
+      ["linkedin", row.linkedin],
+      ["comments", row.comments],
+    ] as const) {
+      if (val != null && String(val).trim() !== "") legacyExtras[key] = String(val);
+    }
+    let extra: Record<string, string> = { ...legacyExtras };
+    if (row.profileExtraJson) {
+      try {
+        extra = { ...extra, ...(JSON.parse(row.profileExtraJson) as Record<string, string>) };
+      } catch {
+        /* ignore invalid json */
+      }
+    }
+    if (Object.keys(extra).length > 0) {
+      await upsertMemberCustomValues(db, memberId, row.membershipId ?? null, extra);
+    }
+  }
+  return { lastInsertRowid: String(memberId) };
+}
+
+async function upsertMemberCustomValues(
+  db: D1Database,
+  memberId: number,
+  typeId: number | null,
+  values: Record<string, string>
+) {
+  for (const [key, value] of Object.entries(values)) {
+    if (!key) continue;
+    const def = await db
+      .prepare(
+        `SELECT id FROM custom_field_defs
+         WHERE scope = 'registration' AND key = ? AND (membership_type_id IS ? OR membership_type_id = ?)
+         AND archived_at IS NULL
+         ORDER BY membership_type_id IS NULL
+         LIMIT 1`
+      )
+      .bind(key, typeId, typeId)
+      .first<{ id: number }>();
+    const fieldId = def?.id;
+    if (!fieldId) continue;
+    await db
+      .prepare(
+        `INSERT INTO custom_field_values (field_id, entity_type, entity_id, value)
+         VALUES (?, 'member', ?, ?)
+         ON CONFLICT(field_id, entity_type, entity_id) DO UPDATE SET value = excluded.value`
+      )
+      .bind(fieldId, memberId, value)
+      .run();
+  }
 }
 
 export type UpdateUserRow = {
   firstName?: string | null;
   lastName?: string | null;
   email?: string | null;
+  about?: string | null;
+  profileExtra?: string | null;
   studentEmail?: string | null;
   country?: string | null;
   city?: string | null;
@@ -233,36 +345,37 @@ export type UpdateUserRow = {
   twitterX?: string | null;
   instagram?: string | null;
   linkedin?: string | null;
-  about?: string | null;
-  /** When set, replaces users.profile_extra (JSON string). Omit to leave unchanged. */
-  profileExtra?: string | null;
 };
 
-export function setUserStatus(
-  db: D1Database,
-  id: number,
-  status: "active" | "suspended"
-): Promise<void> {
+export function setUserStatus(db: D1Database, id: number, status: "active" | "suspended"): Promise<void> {
   return db
-    .prepare("UPDATE users SET status = ? WHERE id = ?")
-    .bind(status, id)
+    .prepare("UPDATE members SET account_status = ?, updated_at = ? WHERE id = ?")
+    .bind(status, new Date().toISOString(), id)
     .run()
     .then(() => {});
 }
 
-/** Membership types with how many users reference each (LEFT JOIN). */
+export function touchMemberLogin(db: D1Database, id: number): Promise<void> {
+  return db
+    .prepare("UPDATE members SET last_login_at = ?, updated_at = ? WHERE id = ?")
+    .bind(new Date().toISOString(), new Date().toISOString(), id)
+    .run()
+    .then(() => {});
+}
+
 export function getDistinctMemberships(db: D1Database): Promise<{ name: string; count: number }[]> {
   return db
     .prepare(
-      `SELECT m.name AS name, COUNT(u.id) AS count
-       FROM memberships m
-       LEFT JOIN users u ON u.membership_id = m.id
-       GROUP BY m.id
-       ORDER BY m.name`
+      `SELECT mt.name AS name, COUNT(DISTINCT ms.member_id) AS count
+       FROM membership_types mt
+       LEFT JOIN memberships ms ON ms.type_id = mt.id AND ms.ended_at IS NULL
+       WHERE mt.archived_at IS NULL
+       GROUP BY mt.id
+       ORDER BY mt.sort_order, mt.name`
     )
     .all<{ name: string; count: number }>()
-    .then((res: { results?: { name: string; count: number }[] }) =>
-      (res.results || []).map((r) => ({ name: String(r.name), count: Number(r.count) }))
+    .then((res) =>
+      (res.results ?? []).map((r) => ({ name: String(r.name), count: Number(r.count) }))
     );
 }
 
@@ -272,24 +385,45 @@ export type MembershipWithRegistrationFields = {
   registrationFields: RegistrationFieldDef[];
 };
 
-/** Membership list for admin + register: includes parsed registration_fields. */
-export function getMembershipsWithRegistrationFields(db: D1Database): Promise<MembershipWithRegistrationFields[]> {
-  return db
+function defsFromRows(rows: { key: string; label: string; type: string; required: number }[]): RegistrationFieldDef[] {
+  return rows.map((r) => ({
+    key: r.key,
+    label: r.label,
+    type: (["text", "email", "textarea", "date", "url"].includes(r.type) ? r.type : "text") as RegistrationFieldDef["type"],
+    required: Boolean(r.required),
+  }));
+}
+
+export async function getMembershipsWithRegistrationFields(
+  db: D1Database
+): Promise<MembershipWithRegistrationFields[]> {
+  const types = await db
     .prepare(
-      `SELECT m.name AS name, m.registration_fields AS registration_fields, COUNT(u.id) AS count
-       FROM memberships m
-       LEFT JOIN users u ON u.membership_id = m.id
-       GROUP BY m.id
-       ORDER BY m.name`
+      `SELECT mt.id, mt.name, COUNT(DISTINCT ms.member_id) AS count
+       FROM membership_types mt
+       LEFT JOIN memberships ms ON ms.type_id = mt.id AND ms.ended_at IS NULL
+       WHERE mt.archived_at IS NULL
+       GROUP BY mt.id
+       ORDER BY mt.sort_order, mt.name`
     )
-    .all<{ name: string; registration_fields: string | null; count: number }>()
-    .then((res: { results?: { name: string; registration_fields: string | null; count: number }[] }) =>
-      (res.results || []).map((r) => ({
-        name: String(r.name),
-        count: Number(r.count),
-        registrationFields: parseRegistrationFields(r.registration_fields),
-      }))
-    );
+    .all<{ id: number; name: string; count: number }>();
+  const out: MembershipWithRegistrationFields[] = [];
+  for (const t of types.results ?? []) {
+    const defs = await db
+      .prepare(
+        `SELECT key, label, type, required FROM custom_field_defs
+         WHERE scope = 'registration' AND membership_type_id = ? AND archived_at IS NULL
+         ORDER BY sort_order, id`
+      )
+      .bind(t.id)
+      .all<{ key: string; label: string; type: string; required: number }>();
+    out.push({
+      name: String(t.name),
+      count: Number(t.count),
+      registrationFields: defsFromRows(defs.results ?? []),
+    });
+  }
+  return out;
 }
 
 export function getRegistrationFieldsByMembershipId(
@@ -298,22 +432,54 @@ export function getRegistrationFieldsByMembershipId(
 ): Promise<RegistrationFieldDef[]> {
   if (membershipId == null) return Promise.resolve([]);
   return db
-    .prepare("SELECT registration_fields FROM memberships WHERE id = ?")
+    .prepare(
+      `SELECT key, label, type, required FROM custom_field_defs
+       WHERE scope = 'registration' AND membership_type_id = ? AND archived_at IS NULL
+       ORDER BY sort_order, id`
+    )
     .bind(membershipId)
-    .first<{ registration_fields: string | null }>()
-    .then((row) => parseRegistrationFields(row?.registration_fields));
+    .all<{ key: string; label: string; type: string; required: number }>()
+    .then((res) => defsFromRows(res.results ?? []));
 }
 
-export function updateMembershipRegistrationFields(
+export async function replaceRegistrationFieldsForType(
+  db: D1Database,
+  membershipTypeId: number,
+  fields: RegistrationFieldDef[]
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `UPDATE custom_field_defs SET archived_at = ?, updated_at = ?
+       WHERE scope = 'registration' AND membership_type_id = ? AND archived_at IS NULL`
+    )
+    .bind(now, now, membershipTypeId)
+    .run();
+  let order = 0;
+  for (const f of fields) {
+    await db
+      .prepare(
+        `INSERT INTO custom_field_defs (scope, key, label, type, required, visibility, membership_type_id, sort_order, created_at, updated_at)
+         VALUES ('registration', ?, ?, ?, ?, 'public', ?, ?, ?, ?)`
+      )
+      .bind(f.key, f.label, f.type, f.required ? 1 : 0, membershipTypeId, order++, now, now)
+      .run();
+  }
+}
+
+export async function updateMembershipRegistrationFields(
   db: D1Database,
   membershipName: string,
   json: string
 ): Promise<number> {
-  return db
-    .prepare("UPDATE memberships SET registration_fields = ? WHERE name = ?")
-    .bind(json, membershipName)
-    .run()
-    .then((r: D1Result) => r.meta.changes ?? 0);
+  const row = await db
+    .prepare("SELECT id FROM membership_types WHERE lower(name) = lower(?) AND archived_at IS NULL")
+    .bind(membershipName)
+    .first<{ id: number }>();
+  if (!row) return 0;
+  const parsed = JSON.parse(json) as RegistrationFieldDef[];
+  await replaceRegistrationFieldsForType(db, Number(row.id), parsed);
+  return 1;
 }
 
 export function insertMembership(
@@ -325,26 +491,44 @@ export function insertMembership(
     registrationFieldsJson?: string | null;
   }
 ): Promise<{ lastInsertRowid: string }> {
-  const rf = row.registrationFieldsJson != null ? row.registrationFieldsJson : "[]";
-  const stmt = db
-    .prepare("INSERT INTO memberships (name, description, permissions, registration_fields) VALUES (?, ?, ?, ?)")
-    .bind(row.name, row.description ?? null, row.permissions ?? null, rf);
-  return stmt.run().then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
+  const slug = slugifyName(row.name);
+  const now = new Date().toISOString();
+  return (async () => {
+    const stmt = db.prepare(
+      `INSERT INTO membership_types (name, slug, description, is_public, sort_order, created_at, updated_at)
+       VALUES (?, ?, ?, 1, 0, ?, ?)`
+    );
+    const ins = await stmt.bind(row.name, slug, row.description ?? null, now, now).run();
+    const typeId = ins.meta.last_row_id != null ? Number(ins.meta.last_row_id) : 0;
+    if (row.registrationFieldsJson && typeId > 0) {
+      try {
+        const fields = JSON.parse(row.registrationFieldsJson) as RegistrationFieldDef[];
+        await replaceRegistrationFieldsForType(db, typeId, fields);
+      } catch {
+        /* empty */
+      }
+    }
+    if (row.permissions && typeId > 0) {
+      await db
+        .prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`)
+        .bind(`membership_type:${typeId}:permissions`, row.permissions)
+        .run();
+    }
+    return { lastInsertRowid: String(typeId) };
+  })();
 }
 
-/** Rename a membership type (unique name). */
 export function renameMembership(db: D1Database, oldName: string, newName: string): Promise<number> {
+  const slug = slugifyName(newName);
   return db
-    .prepare("UPDATE memberships SET name = ? WHERE name = ?")
-    .bind(newName, oldName)
+    .prepare(
+      `UPDATE membership_types SET name = ?, slug = ?, updated_at = ? WHERE lower(name) = lower(?) AND archived_at IS NULL`
+    )
+    .bind(newName, slug, new Date().toISOString(), oldName)
     .run()
     .then((r: D1Result) => r.meta.changes ?? 0);
 }
 
-/**
- * Point all users from one membership to another (or NULL), then delete the source row.
- * Returns users updated count.
- */
 export function reassignMembershipAndDelete(
   db: D1Database,
   fromName: string,
@@ -352,7 +536,7 @@ export function reassignMembershipAndDelete(
 ): Promise<{ usersUpdated: number; deleted: boolean }> {
   return (async () => {
     const from = await db
-      .prepare("SELECT id FROM memberships WHERE name = ?")
+      .prepare("SELECT id FROM membership_types WHERE lower(name) = lower(?) AND archived_at IS NULL")
       .bind(fromName)
       .first<{ id: number }>();
     if (!from) return { usersUpdated: 0, deleted: false };
@@ -360,96 +544,80 @@ export function reassignMembershipAndDelete(
     let toId: number | null = null;
     if (toName != null && String(toName).trim() !== "") {
       const to = await db
-        .prepare("SELECT id FROM memberships WHERE name = ?")
+        .prepare("SELECT id FROM membership_types WHERE lower(name) = lower(?) AND archived_at IS NULL")
         .bind(String(toName).trim())
         .first<{ id: number }>();
       if (!to) return { usersUpdated: 0, deleted: false };
       toId = Number(to.id);
     }
     const upd = await db
-      .prepare("UPDATE users SET membership_id = ? WHERE membership_id = ?")
-      .bind(toId, fromId)
+      .prepare(
+        `UPDATE memberships SET type_id = ?, updated_at = ? WHERE type_id = ? AND ended_at IS NULL`
+      )
+      .bind(toId, new Date().toISOString(), fromId)
       .run();
     const usersUpdated = upd.meta.changes ?? 0;
-    await db.prepare("DELETE FROM memberships WHERE id = ?").bind(fromId).run();
+    const now = new Date().toISOString();
+    await db
+      .prepare("UPDATE membership_types SET archived_at = ?, updated_at = ? WHERE id = ?")
+      .bind(now, now, fromId)
+      .run();
     return { usersUpdated, deleted: true };
   })();
 }
 
 export function updateUser(db: D1Database, id: number, row: UpdateUserRow): Promise<void> {
-  const r = row;
-  const sets = [
-    "firstName = ?",
-    "lastName = ?",
-    "email = ?",
-    "studentEmail = ?",
-    "country = ?",
-    "city = ?",
-    "dob = ?",
-    "website = ?",
-    "facebook = ?",
-    "twitterX = ?",
-    "instagram = ?",
-    "linkedin = ?",
-    "about = ?",
-  ];
-  const binds: unknown[] = [
-    r.firstName ?? null,
-    r.lastName ?? null,
-    r.email ?? null,
-    r.studentEmail ?? null,
-    r.country ?? null,
-    r.city ?? null,
-    r.dob ?? null,
-    r.website ?? null,
-    r.facebook ?? null,
-    r.twitterX ?? null,
-    r.instagram ?? null,
-    r.linkedin ?? null,
-    r.about ?? null,
-  ];
-  if (r.profileExtra !== undefined) {
-    sets.push("profile_extra = ?");
-    binds.push(r.profileExtra ?? "{}");
-  }
-  binds.push(id);
+  const now = new Date().toISOString();
   return db
-    .prepare(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`)
-    .bind(...binds)
+    .prepare(
+      `UPDATE members SET first_name = ?, last_name = ?, email = ?, bio = ?, updated_at = ? WHERE id = ?`
+    )
+    .bind(row.firstName ?? null, row.lastName ?? null, row.email ?? null, row.about ?? null, now, id)
     .run()
-    .then(() => {});
-}
-
-export function getPageBySlug(db: D1Database, slug: string): Promise<Page | null> {
-  const row = db.prepare("SELECT * FROM pages WHERE slug = ?").bind(slug).first<Page>();
-  return row.then((r: Page | null) => (r ? rowToPage(r as unknown as Record<string, unknown>) : null));
+  .then(() => {});
 }
 
 function rowToPage(r: Record<string, unknown>): Page {
+  const status = r.status != null ? String(r.status) : null;
   return {
     id: Number(r.id),
     slug: String(r.slug),
     title: String(r.title),
     content: r.content != null ? String(r.content) : null,
-    status: r.status != null ? String(r.status) : null,
-    createdAt: r.createdAt != null ? String(r.createdAt) : null,
+    status: status === "published" || status === "active" ? "active" : status,
+    visibility: r.visibility != null ? String(r.visibility) : "public",
+    publishedAt: r.published_at != null ? String(r.published_at) : null,
+    createdAt: r.created_at != null ? String(r.created_at) : null,
   };
+}
+
+export function getPageBySlug(db: D1Database, slug: string): Promise<Page | null> {
+  return db
+    .prepare("SELECT * FROM pages WHERE slug = ? AND status IN ('published', 'active')")
+    .bind(slug)
+    .first<Record<string, unknown>>()
+    .then((r) => (r ? rowToPage(r) : null));
 }
 
 export function getPages(db: D1Database): Promise<Page[]> {
   return db
     .prepare("SELECT * FROM pages ORDER BY id")
-    .all<Page>()
-    .then((res: { results?: Page[] }) => (res.results || []).map((r) => rowToPage(r as unknown as Record<string, unknown>)));
+    .all<Record<string, unknown>>()
+    .then((res) => (res.results ?? []).map((r) => rowToPage(r)));
 }
 
 export function createPage(
   db: D1Database,
   row: { title: string; slug: string; content?: string | null; status?: string }
 ): Promise<{ lastInsertRowid: string }> {
+  const now = new Date().toISOString();
+  const status = row.status === "active" ? "published" : row.status ?? "published";
   const stmt = db
-    .prepare("INSERT INTO pages (title, slug, content, status) VALUES (?, ?, ?, ?)")
-    .bind(row.title, row.slug, row.content ?? null, row.status ?? "active");
+    .prepare(
+      `INSERT INTO pages (title, slug, content, status, visibility, published_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'public', ?, ?, ?)`
+    )
+    .bind(row.title, row.slug, row.content ?? null, status, now, now, now);
   return stmt.run().then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
 }
 
@@ -459,51 +627,105 @@ export function updatePageBySlug(
   updates: { title: string; slug: string }
 ): Promise<boolean> {
   return db
-    .prepare("UPDATE pages SET title = ?, slug = ? WHERE slug = ?")
-    .bind(updates.title, updates.slug, oldSlug)
+    .prepare(
+      `UPDATE pages SET title = ?, slug = ?, updated_at = ? WHERE slug = ?`
+    )
+    .bind(updates.title, updates.slug, new Date().toISOString(), oldSlug)
     .run()
-    .then((r: D1Result) => r.meta.changes > 0);
+    .then((r: D1Result) => (r.meta.changes ?? 0) > 0);
 }
 
 export function getSubscriberByEmail(db: D1Database, email: string): Promise<Subscriber | null> {
   const row = db.prepare("SELECT * FROM subscribers WHERE email = ?").bind(email).first();
   return row.then((r: Record<string, unknown> | null) =>
-    r ? { id: Number(r.id), email: String(r.email), createdAt: r.createdAt != null ? String(r.createdAt) : null } : null
+    r
+      ? {
+          id: Number(r.id),
+          email: String(r.email),
+          createdAt: r.created_at != null ? String(r.created_at) : null,
+        }
+      : null
   );
 }
 
 export function createSubscriber(db: D1Database, email: string): Promise<void> {
-  return db.prepare("INSERT INTO subscribers (email) VALUES (?)").bind(email).run().then(() => {});
+  const now = new Date().toISOString();
+  return db
+    .prepare("INSERT INTO subscribers (email, created_at, updated_at) VALUES (?, ?, ?)")
+    .bind(email, now, now)
+    .run()
+    .then(() => {});
 }
 
 export function getNavigation(db: D1Database): Promise<{ selectedLinks: unknown; createdAt: string } | null> {
   const row = db.prepare("SELECT * FROM navigation ORDER BY id DESC LIMIT 1").first();
   return row.then((r: Record<string, unknown> | null) => {
     if (!r) return null;
-    const rec = r;
     return {
-      selectedLinks: rec.selectedLinks ? JSON.parse(String(rec.selectedLinks)) : null,
-      createdAt: String(rec.createdAt ?? ""),
+      selectedLinks: r.selected_links ? JSON.parse(String(r.selected_links)) : null,
+      createdAt: String(r.created_at ?? ""),
     };
   });
 }
 
 export function insertNavigation(db: D1Database, selectedLinks: unknown): Promise<void> {
+  const now = new Date().toISOString();
   return db
-    .prepare("INSERT INTO navigation (selectedLinks) VALUES (?)")
-    .bind(JSON.stringify(selectedLinks))
+    .prepare("INSERT INTO navigation (selected_links, created_at, updated_at) VALUES (?, ?, ?)")
+    .bind(JSON.stringify(selectedLinks), now, now)
     .run()
     .then(() => {});
+}
+
+function rowToMailRow(r: Record<string, unknown>): MailRow {
+  const id = Number(r.id);
+  const audience = r.audience_json != null ? String(r.audience_json) : "[]";
+  let meta: { scheduleMode?: string; scheduleInterval?: string; recurringTime?: string; title?: string; slug?: string } = {};
+  try {
+    const parsed = JSON.parse(audience) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      meta = parsed as typeof meta;
+    }
+  } catch {
+    /* legacy audience is array */
+  }
+  const subject = String(r.subject ?? "");
+  let recipientTypes = "[]";
+  try {
+    const parsed = JSON.parse(audience || "[]") as unknown;
+    if (Array.isArray(parsed)) recipientTypes = audience;
+    else if (parsed && typeof parsed === "object" && Array.isArray((parsed as { recipients?: unknown }).recipients)) {
+      recipientTypes = JSON.stringify((parsed as { recipients: unknown[] }).recipients);
+    }
+  } catch {
+    recipientTypes = "[]";
+  }
+  return {
+    id,
+    slug: meta.slug ?? `campaign-${id}`,
+    title: meta.title ?? (subject || "Campaign"),
+    status: String(r.status ?? "draft"),
+    subject,
+    bodyType: r.body_html && String(r.body_html).trim() ? "html" : "plain",
+    bodyPlain: String(r.body_md ?? ""),
+    bodyHtml: String(r.body_html ?? ""),
+    recipientTypes,
+    scheduleMode: meta.scheduleMode ?? (r.scheduled_at ? "once" : "now"),
+    scheduledAt: r.scheduled_at != null ? String(r.scheduled_at) : null,
+    scheduleInterval: meta.scheduleInterval ?? "daily",
+    recurringTime: meta.recurringTime ?? "09:00",
+    createdAt: r.created_at != null ? String(r.created_at) : null,
+  };
 }
 
 export function getMail(db: D1Database): Promise<MailRow[]> {
   return db
     .prepare(
-      `SELECT id, slug, title, status, subject, bodyType, bodyPlain, bodyHtml, recipientTypes, scheduleMode, scheduledAt, scheduleInterval, recurringTime, createdAt FROM mail ORDER BY id`
+      `SELECT id, subject, body_md, body_html, audience_json, status, scheduled_at, created_at FROM campaigns ORDER BY id`
     )
     .all()
     .then((res: { results?: Record<string, unknown>[] }) =>
-      (res.results || []).map((r) => rowToMailRow(r))
+      (res.results ?? []).map((r) => rowToMailRow(r))
     );
 }
 
@@ -523,32 +745,55 @@ export type InsertMailRow = {
 };
 
 export function insertMail(db: D1Database, row: InsertMailRow): Promise<{ lastInsertRowid: string }> {
-  const stmt = db
-    .prepare(
-      `INSERT INTO mail (slug, title, status, subject, bodyType, bodyPlain, bodyHtml, recipientTypes, scheduleMode, scheduledAt, scheduleInterval, recurringTime)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
+  const now = new Date().toISOString();
+  let audience: string;
+  try {
+    const recipients = JSON.parse(row.recipientTypes);
+    if (Array.isArray(recipients)) {
+      audience = JSON.stringify({
+        recipients,
+        slug: row.slug,
+        title: row.title,
+        scheduleMode: row.scheduleMode,
+        scheduleInterval: row.scheduleInterval,
+        recurringTime: row.recurringTime,
+      });
+    } else {
+      audience = row.recipientTypes;
+    }
+  } catch {
+    audience = JSON.stringify({
+      recipients: [],
+      slug: row.slug,
+      title: row.title,
+      scheduleMode: row.scheduleMode,
+      scheduleInterval: row.scheduleInterval,
+      recurringTime: row.recurringTime,
+    });
+  }
+  const stmt = db.prepare(
+    `INSERT INTO campaigns (subject, body_md, body_html, audience_json, status, scheduled_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+  return stmt
     .bind(
-      row.slug,
-      row.title,
-      row.status ?? "active",
-      row.subject,
-      row.bodyType,
+      row.subject || row.title,
       row.bodyPlain,
       row.bodyHtml,
-      row.recipientTypes,
-      row.scheduleMode,
+      audience,
+      row.status ?? "draft",
       row.scheduledAt,
-      row.scheduleInterval,
-      row.recurringTime
-    );
-  return stmt.run().then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
+      now,
+      now
+    )
+    .run()
+    .then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
 }
 
 export function getMailById(db: D1Database, id: number): Promise<MailRow | null> {
   return db
     .prepare(
-      `SELECT id, slug, title, status, subject, bodyType, bodyPlain, bodyHtml, recipientTypes, scheduleMode, scheduledAt, scheduleInterval, recurringTime, createdAt FROM mail WHERE id = ?`
+      `SELECT id, subject, body_md, body_html, audience_json, status, scheduled_at, created_at FROM campaigns WHERE id = ?`
     )
     .bind(id)
     .first()
@@ -557,12 +802,12 @@ export function getMailById(db: D1Database, id: number): Promise<MailRow | null>
 
 export function updateMailStatus(db: D1Database, id: number, status: string): Promise<void> {
   return db
-    .prepare("UPDATE mail SET status = ? WHERE id = ?")
-    .bind(status, id)
+    .prepare("UPDATE campaigns SET status = ?, updated_at = ? WHERE id = ?")
+    .bind(status === "disabled" ? "disabled" : status, new Date().toISOString(), id)
     .run()
     .then(() => {});
 }
 
 export function deleteMail(db: D1Database, id: number): Promise<void> {
-  return db.prepare("DELETE FROM mail WHERE id = ?").bind(id).run().then(() => {});
+  return db.prepare("DELETE FROM campaigns WHERE id = ?").bind(id).run().then(() => {});
 }

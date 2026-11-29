@@ -70,6 +70,7 @@ function sampleUser(overrides: Partial<User> = {}): User {
     linkedin: null,
     comments: null,
     profileExtra: {},
+    siteRole: "member",
     status: "active",
     createdAt: null,
     ...overrides,
@@ -106,8 +107,8 @@ describe("safe user projection", () => {
 });
 
 describe("admin detection", () => {
-  it("treats admin membership as admin", () => {
-    expect(isAdmin(sampleUser({ membership: "admin" }))).toBe(true);
+  it("treats site_admin role as admin", () => {
+    expect(isAdmin(sampleUser({ siteRole: "site_admin" }))).toBe(true);
     expect(isAdmin(sampleUser({ membership: "Member" }))).toBe(false);
   });
 });
