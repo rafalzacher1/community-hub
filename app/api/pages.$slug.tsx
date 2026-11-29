@@ -5,10 +5,10 @@ import { getPageBySlug, updatePage } from "../lib/services/pages.server";
 import { getPageAuditSnapshot } from "../lib/db.server";
 import { jsonResponse, jsonError } from "../lib/api";
 import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
-import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
+import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
-  await requireAdmin(request, context as DbSessionContext);
+  await requireCanSession(request, context as DbSessionContext, "site_admin_operations");
   const slug = params.slug;
   if (!slug) return jsonError("Page not found", 404);
   const page = await getPageBySlug(context.cloudflare.env.DB, slug);
@@ -20,7 +20,11 @@ export async function action({ context, request, params }: Route.ActionArgs) {
   if (request.method !== "PUT") return jsonError("Method not allowed", 405);
   const csrf = assertCsrf(request);
   if (csrf) return csrf;
-  const actor = await requireAdmin(request, context as DbSessionContext);
+  const { dbUser: actor } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "site_admin_operations",
+  );
   const env = readAuditEnv(context.cloudflare.env);
   const slug = params.slug;
   if (!slug) return jsonError("Missing slug", 400);

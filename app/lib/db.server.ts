@@ -376,18 +376,83 @@ export function setUserStatus(db: D1Database, id: number, status: "active" | "su
     .then(() => {});
 }
 
+export type SiteAdminRow = {
+  id: number;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+};
+
+export async function countSiteAdmins(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM members WHERE site_role = 'site_admin' AND deleted_at IS NULL AND account_status != 'deleted'`,
+    )
+    .first<{ n: number }>();
+  return Number(row?.n ?? 0);
+}
+
+export async function listSiteAdmins(db: D1Database): Promise<SiteAdminRow[]> {
+  const res = await db
+    .prepare(
+      `SELECT id, email, first_name, last_name FROM members
+       WHERE site_role = 'site_admin' AND deleted_at IS NULL AND account_status != 'deleted'
+       ORDER BY email`,
+    )
+    .all<{ id: number; email: string; first_name: string | null; last_name: string | null }>();
+  return (res.results ?? []).map((r) => ({
+    id: Number(r.id),
+    email: String(r.email),
+    firstName: r.first_name != null ? String(r.first_name) : null,
+    lastName: r.last_name != null ? String(r.last_name) : null,
+  }));
+}
+
+export async function searchMembersForPromotion(
+  db: D1Database,
+  query: string,
+): Promise<SiteAdminRow[]> {
+  const like = `%${query.replace(/%/g, "\\%")}%`;
+  const res = await db
+    .prepare(
+      `SELECT id, email, first_name, last_name FROM members
+       WHERE deleted_at IS NULL AND account_status != 'deleted' AND site_role != 'site_admin'
+       AND (email LIKE ? ESCAPE '\\' OR first_name LIKE ? ESCAPE '\\' OR last_name LIKE ? ESCAPE '\\')
+       ORDER BY email LIMIT 20`,
+    )
+    .bind(like, like, like)
+    .all<{ id: number; email: string; first_name: string | null; last_name: string | null }>();
+  return (res.results ?? []).map((r) => ({
+    id: Number(r.id),
+    email: String(r.email),
+    firstName: r.first_name != null ? String(r.first_name) : null,
+    lastName: r.last_name != null ? String(r.last_name) : null,
+  }));
+}
+
+export type SetSiteRoleResult = "ok" | "not_found" | "last_admin";
+
 export async function setMemberSiteRole(
   db: D1Database,
   id: number,
-  siteRole: "member" | "site_admin"
-): Promise<boolean> {
+  siteRole: "member" | "site_admin",
+): Promise<SetSiteRoleResult> {
+  const row = await db
+    .prepare(`SELECT site_role FROM members WHERE id = ? AND deleted_at IS NULL`)
+    .bind(id)
+    .first<{ site_role: string }>();
+  if (!row) return "not_found";
+  if (row.site_role === "site_admin" && siteRole === "member") {
+    const n = await countSiteAdmins(db);
+    if (n <= 1) return "last_admin";
+  }
   const r = await db
     .prepare(
-      `UPDATE members SET site_role = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`
+      `UPDATE members SET site_role = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`,
     )
     .bind(siteRole, new Date().toISOString(), id)
     .run();
-  return (r.meta.changes ?? 0) > 0;
+  return (r.meta.changes ?? 0) > 0 ? "ok" : "not_found";
 }
 
 export async function softDeleteMember(db: D1Database, id: number): Promise<boolean> {

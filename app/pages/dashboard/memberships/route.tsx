@@ -1,7 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from "react";
 import type { Route } from "./+types/route";
 import type { MembershipWithRegistrationFields } from "../../../lib/db.server";
-import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { requireCanDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { getMembershipsWithRegistrationFields } from "../../../lib/db.server";
 import Loading from "../../../components/Loading";
 
@@ -14,7 +14,7 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdminDashboard(request, context as DbSessionContext);
+  await requireCanDashboard(request, context as DbSessionContext, "manage_membership_types");
   const url = new URL(request.url);
   const mode = url.searchParams.get("new") !== null ? ("create" as const) : ("edit" as const);
   const db = context.cloudflare?.env?.DB;

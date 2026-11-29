@@ -7,15 +7,22 @@ import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.s
 import { stringifyProfileExtra } from "../lib/membership-registration-fields";
 import { getSafeUserById } from "../lib/services/users.server";
 import { jsonResponse, jsonError } from "../lib/api";
-import { assertCsrf, isAdmin, requireUser, type DbSessionContext } from "../lib/auth.server";
+import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
+import { can } from "../lib/permissions";
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
-  const sessionUser = await requireUser(request, context as DbSessionContext);
+  const { dbUser: sessionUser, permissionUser } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "view_own_profile",
+  );
   const userId = params.userId;
   if (!userId) return jsonError("User not found", 404);
   const id = parseInt(userId, 10);
   if (!Number.isFinite(id)) return jsonError("User not found", 404);
-  if (sessionUser.id !== id && !isAdmin(sessionUser)) {
+  const viewAction =
+    sessionUser.id === id ? "view_own_profile" : "view_admin_directory";
+  if (!can(permissionUser, viewAction, { ownerId: id })) {
     return jsonError("Forbidden", 403);
   }
   const user = await getSafeUserById(context.cloudflare.env.DB, id);
@@ -44,12 +51,17 @@ export async function action({ context, request, params }: Route.ActionArgs) {
   if (request.method !== "PATCH" && request.method !== "POST") return jsonError("Method not allowed", 405);
   const csrf = assertCsrf(request);
   if (csrf) return csrf;
-  const sessionUser = await requireUser(request, context as DbSessionContext);
+  const { dbUser: sessionUser, permissionUser } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "view_own_profile",
+  );
   const userId = params.userId;
   if (!userId) return jsonError("User not found", 404);
   const id = parseInt(userId, 10);
   if (!Number.isFinite(id)) return jsonError("User not found", 404);
-  if (sessionUser.id !== id && !isAdmin(sessionUser)) {
+  const editAction = sessionUser.id === id ? "edit_own_profile" : "manage_members_crud";
+  if (!can(permissionUser, editAction, { ownerId: id })) {
     return jsonError("Forbidden", 403);
   }
   let body: UpdateProfileBody;
@@ -59,7 +71,7 @@ export async function action({ context, request, params }: Route.ActionArgs) {
     return jsonError("Invalid JSON", 400);
   }
   const db = context.cloudflare.env.DB;
-  const adminEdit = sessionUser.id !== id && isAdmin(sessionUser);
+  const adminEdit = sessionUser.id !== id;
   const before = adminEdit ? await getMemberAuditSnapshot(db, id) : null;
   const patch: UpdateUserRow = {
     firstName: body.firstName,

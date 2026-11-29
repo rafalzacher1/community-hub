@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, useFetcher } from "react-router";
 import type { Route } from "./+types/route";
-import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { requireCanDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { listMail } from "../../../lib/services/mail.server";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
@@ -225,7 +225,7 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdminDashboard(request, context as DbSessionContext);
+  await requireCanDashboard(request, context as DbSessionContext, "create_campaign");
   const url = new URL(request.url);
   const isNew = url.searchParams.get("new") !== null;
   const mail = await listMail(context.cloudflare?.env?.DB);

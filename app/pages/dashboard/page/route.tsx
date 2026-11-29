@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Route } from "./+types/route";
 import { listPages } from "../../../lib/services/pages.server";
-import { requireAdminDashboard, toSafeUser, type DbSessionContext } from "../../../lib/auth.server";
+import { requireCanDashboard, toSafeUser, type DbSessionContext } from "../../../lib/auth.server";
 import { PageForm } from "./$slug";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
@@ -23,7 +23,7 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  const user = await requireAdminDashboard(request, context as DbSessionContext);
+  const { dbUser: user } = await requireCanDashboard(request, context as DbSessionContext, "site_admin_operations");
   const url = new URL(request.url);
   const isNew = url.searchParams.get("new") !== null;
   if (isNew) {

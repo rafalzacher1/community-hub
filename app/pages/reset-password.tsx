@@ -1,8 +1,14 @@
 import { useState } from "react";
 import type { Route } from "./+types/reset-password";
+import { allowPublicContent } from "../lib/auth.server";
 
 export function meta() {
   return [{ title: "Password Reset" }];
+}
+
+export async function loader(_args: Route.LoaderArgs) {
+  allowPublicContent("auth_account_recovery");
+  return {};
 }
 
 export default function ResetPasswordPage(_props: Route.ComponentProps) {

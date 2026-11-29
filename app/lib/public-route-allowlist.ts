@@ -1,0 +1,14 @@
+/**
+ * Route modules with no server loader/action guard — public marketing/templates only.
+ * Every other module listed in `app/routes.ts` must call `allowPublicContent`,
+ * `requireCanSession`, or `requireCanDashboard` in each exported loader/action.
+ */
+export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
+	"pages/home.tsx",
+	"pages/about.tsx",
+	"pages/templates/forum.tsx",
+	"pages/templates/events.tsx",
+	"pages/templates/hub.tsx",
+	"pages/team.tsx",
+	"pages/404.tsx",
+]);

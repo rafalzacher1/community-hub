@@ -1,12 +1,16 @@
 import { redirect, Outlet, type LoaderFunctionArgs } from "react-router";
-import { requireUserDashboard, toSafeUser, type DbSessionContext } from "../lib/auth.server";
+import { requireCanDashboard, toSafeUser, type DbSessionContext } from "../lib/auth.server";
 
 /**
  * Parent route for /dashboard/*: session check, redirect /dashboard → /dashboard/profile,
  * and outlet for child routes (profile, mail, users, etc.).
  */
 export async function loader({ context, request }: LoaderFunctionArgs) {
-  const user = await requireUserDashboard(request, context as DbSessionContext);
+  const { dbUser: user } = await requireCanDashboard(
+    request,
+    context as DbSessionContext,
+    "view_own_profile",
+  );
   const url = new URL(request.url);
   if (url.pathname === "/dashboard" || url.pathname === "/dashboard/") {
     throw redirect("/dashboard/profile");
