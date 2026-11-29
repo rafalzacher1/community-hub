@@ -30,6 +30,9 @@ function mapRow(row: Record<string, unknown>, tierIds: number[]): EventRow {
 		location: row.location != null ? String(row.location) : null,
 		onlineUrl: row.online_url != null ? String(row.online_url) : null,
 		capacity: row.capacity != null ? Number(row.capacity) : null,
+		waitlistEnabled: Boolean(Number(row.waitlist_enabled ?? 0)),
+		allowGuests: Boolean(Number(row.allow_guests ?? 0)),
+		reminderHoursBefore: Number(row.reminder_hours_before ?? 24),
 		visibility: String(row.visibility) as EventVisibility,
 		groupId: row.group_id != null ? Number(row.group_id) : null,
 		registrationOpensAt:
@@ -116,7 +119,8 @@ export async function getEventById(
 	const row = await db
 		.prepare(
 			`SELECT id, slug, title, description, starts_at, ends_at, timezone, location, online_url,
-              capacity, visibility, group_id, registration_opens_at, registration_closes_at,
+              capacity, waitlist_enabled, allow_guests, reminder_hours_before,
+              visibility, group_id, registration_opens_at, registration_closes_at,
               status, archived_at, created_by, created_at, updated_at
        FROM events WHERE id = ?`,
 		)
@@ -134,7 +138,8 @@ export async function getEventBySlug(
 	const row = await db
 		.prepare(
 			`SELECT id, slug, title, description, starts_at, ends_at, timezone, location, online_url,
-              capacity, visibility, group_id, registration_opens_at, registration_closes_at,
+              capacity, waitlist_enabled, allow_guests, reminder_hours_before,
+              visibility, group_id, registration_opens_at, registration_closes_at,
               status, archived_at, created_by, created_at, updated_at
        FROM events WHERE slug = ?`,
 		)
@@ -150,7 +155,8 @@ export async function listEventsRaw(db: D1Database): Promise<EventRow[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT id, slug, title, description, starts_at, ends_at, timezone, location, online_url,
-              capacity, visibility, group_id, registration_opens_at, registration_closes_at,
+              capacity, waitlist_enabled, allow_guests, reminder_hours_before,
+              visibility, group_id, registration_opens_at, registration_closes_at,
               status, archived_at, created_by, created_at, updated_at
        FROM events ORDER BY starts_at ASC`,
 		)
@@ -197,8 +203,9 @@ export async function createEvent(
 	const res = await db
 		.prepare(
 			`INSERT INTO events (slug, title, description, starts_at, ends_at, timezone, location, online_url,
-         capacity, visibility, group_id, registration_opens_at, registration_closes_at, status, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         capacity, waitlist_enabled, allow_guests, reminder_hours_before, visibility, group_id,
+         registration_opens_at, registration_closes_at, status, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		)
 		.bind(
 			slug,
@@ -210,6 +217,9 @@ export async function createEvent(
 			input.location?.trim() ?? null,
 			input.onlineUrl?.trim() ?? null,
 			input.capacity ?? null,
+			input.waitlistEnabled ? 1 : 0,
+			input.allowGuests ? 1 : 0,
+			input.reminderHoursBefore ?? 24,
 			input.visibility,
 			input.groupId ?? null,
 			opens,
@@ -246,7 +256,8 @@ export async function updateEvent(
 	await db
 		.prepare(
 			`UPDATE events SET slug = ?, title = ?, description = ?, starts_at = ?, ends_at = ?, timezone = ?,
-         location = ?, online_url = ?, capacity = ?, visibility = ?, group_id = ?,
+         location = ?, online_url = ?, capacity = ?, waitlist_enabled = ?, allow_guests = ?,
+         reminder_hours_before = ?, visibility = ?, group_id = ?,
          registration_opens_at = ?, registration_closes_at = ?, status = ?, updated_at = ? WHERE id = ?`,
 		)
 		.bind(
@@ -259,6 +270,9 @@ export async function updateEvent(
 			input.location?.trim() ?? null,
 			input.onlineUrl?.trim() ?? null,
 			input.capacity ?? null,
+			(input.waitlistEnabled ?? existing.waitlistEnabled) ? 1 : 0,
+			(input.allowGuests ?? existing.allowGuests) ? 1 : 0,
+			input.reminderHoursBefore ?? existing.reminderHoursBefore,
 			input.visibility,
 			input.groupId ?? null,
 			opens,

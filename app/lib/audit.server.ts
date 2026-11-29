@@ -38,6 +38,9 @@ export const AuditAction = {
   EVENT_PUBLISHED: "event.published",
   EVENT_CANCELLED: "event.cancelled",
   EVENT_ARCHIVED: "event.archived",
+  EVENT_RSVP_CREATED: "event.rsvp_created",
+  EVENT_RSVP_CANCELLED: "event.rsvp_cancelled",
+  EVENT_RSVP_ADMIN_CHANGED: "event.rsvp_admin_changed",
   GROUP_MEMBER_BULK_ADDED: "group.member_bulk_added",
 } as const;
 

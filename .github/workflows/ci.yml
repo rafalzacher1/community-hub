@@ -28,6 +28,9 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
+      - name: Prepare local D1 schema
+        run: pnpm exec wrangler d1 execute community_hub --local --file=schema.sql
+
       - name: Unit tests
         run: pnpm test
 

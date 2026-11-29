@@ -24,6 +24,7 @@ import {
 	setEventStatus,
 	updateEvent,
 } from "../lib/events/events.server";
+import { getRegistrationCounts } from "../lib/events/rsvp.server";
 import type { EventUpsertInput } from "../lib/events/types";
 import { EVENT_STATUSES, EVENT_VISIBILITIES } from "../lib/events/types";
 
@@ -36,7 +37,13 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 	);
 	const all = await listEventsRaw(context.cloudflare.env.DB);
 	const manageable = all.filter((e) => canManageEvent(session.permissionUser, e, ctx));
-	return jsonResponse(manageable);
+	const withCounts = await Promise.all(
+		manageable.map(async (e) => ({
+			...e,
+			registrationCounts: await getRegistrationCounts(context.cloudflare.env.DB, e.id),
+		})),
+	);
+	return jsonResponse(withCounts);
 }
 
 type Body =
@@ -90,6 +97,14 @@ function parseInput(body: Record<string, unknown>): EventUpsertInput | null {
 				: null,
 		status: status as EventUpsertInput["status"],
 		tierTypeIds,
+		waitlistEnabled: Boolean(body.waitlistEnabled ?? body.waitlist_enabled),
+		allowGuests: Boolean(body.allowGuests ?? body.allow_guests),
+		reminderHoursBefore:
+			body.reminderHoursBefore != null
+				? Number(body.reminderHoursBefore)
+				: body.reminder_hours_before != null
+					? Number(body.reminder_hours_before)
+					: undefined,
 	};
 }
 

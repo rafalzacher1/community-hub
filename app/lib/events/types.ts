@@ -15,6 +15,9 @@ export type EventRow = {
 	location: string | null;
 	onlineUrl: string | null;
 	capacity: number | null;
+	waitlistEnabled: boolean;
+	allowGuests: boolean;
+	reminderHoursBefore: number;
 	visibility: EventVisibility;
 	groupId: number | null;
 	registrationOpensAt: string | null;
@@ -43,4 +46,36 @@ export type EventUpsertInput = {
 	registrationClosesAtLocal?: string | null;
 	status?: EventStatus;
 	tierTypeIds?: number[];
+	waitlistEnabled?: boolean;
+	allowGuests?: boolean;
+	reminderHoursBefore?: number;
+};
+
+export type TicketTypeRow = {
+	id: number;
+	eventId: number;
+	name: string;
+	capacity: number | null;
+	memberOnly: boolean;
+	priceMinor: number | null;
+	currency: string;
+};
+
+export type RegistrationStatus =
+	| "going"
+	| "waitlisted"
+	| "cancelled"
+	| "checked_in"
+	| "no_show";
+
+export type EventRegistrationRow = {
+	id: number;
+	eventId: number;
+	memberId: number | null;
+	guestName: string | null;
+	guestEmail: string | null;
+	ticketTypeId: number | null;
+	status: RegistrationStatus;
+	waitlistPosition: number | null;
+	registeredAt: string | null;
 };
