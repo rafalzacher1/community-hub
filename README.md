@@ -78,7 +78,7 @@ You do not need `wrangler login`, an API token, or `pnpm run setup` to develop l
 ```bash
 pnpm install
 pnpm exec wrangler d1 execute community_hub --local --file=schema.sql
-pnpm exec wrangler d1 execute community_hub --local --file=seed.sql   # LOCAL ONLY — never on production
+# Optional sample org (local only): COMMUNITY_HUB_SEED_LOCAL=yes pnpm run seed:local
 pnpm run dev
 ```
 

@@ -1,13 +1,16 @@
 -- =============================================================================
 -- LOCAL DEVELOPMENT ONLY — DO NOT RUN AGAINST PRODUCTION OR REMOTE D1
 -- =============================================================================
--- This file seeds sample membership types for local dev. It does NOT create
--- an admin account or any user with a known password. Create the first admin
--- with: node scripts/bootstrap-admin.mjs
+-- Legacy stub: this file intentionally does not insert members or admin accounts.
+-- For sample organisation data (membership types, groups, demo members), run:
 --
--- Apply only to local D1:
---   npx wrangler d1 execute community_hub --local --file=seed.sql
+--   COMMUNITY_HUB_SEED_LOCAL=yes pnpm run seed:local
+--
+-- First site admin (local or remote):
+--   node scripts/bootstrap-admin.mjs --email you@example.com --password 'your-secure-password-12+'
+--
+-- Apply baseline schema to local D1:
+--   pnpm exec wrangler d1 execute community_hub --local --file=schema.sql
 -- =============================================================================
 
-INSERT OR IGNORE INTO memberships (name) VALUES ('Member');
-INSERT OR IGNORE INTO memberships (name) VALUES ('admin');
+SELECT 1;

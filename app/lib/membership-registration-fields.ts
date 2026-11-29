@@ -1,5 +1,5 @@
 /**
- * Per–membership registration field definitions (stored as JSON on memberships.registration_fields).
+ * Per–membership registration field definitions (stored in custom_field_defs for M4).
  */
 
 export type RegistrationFieldType = "text" | "email" | "textarea" | "date" | "url";

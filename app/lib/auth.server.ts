@@ -20,8 +20,8 @@ export type DbSessionContext = SessionContext & {
 
 export type SafeUser = Omit<User, "password">;
 
-export function isAdmin(user: Pick<User, "membership">): boolean {
-  return (user.membership ?? "").trim().toLowerCase() === "admin";
+export function isAdmin(user: Pick<User, "siteRole" | "membership">): boolean {
+  return user.siteRole === "site_admin";
 }
 
 /** Strip password hash before any browser or JSON response. */
