@@ -17,6 +17,7 @@ export default [
   route("hub", "pages/templates/hub.tsx"),
   route("api/users", "api/users.tsx"),
   route("api/memberships", "api/memberships.tsx"),
+  route("api/member-memberships", "api/member-memberships.tsx"),
   route("api/subscribe", "api/subscribe.tsx"),
   route("api/reset-password", "api/reset-password.tsx"),
   route("api/register", "api/register.tsx"),

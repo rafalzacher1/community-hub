@@ -1,4 +1,5 @@
 import { createRequestHandler } from "react-router";
+import { runMembershipLapseCron } from "../app/lib/membership/status.server";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -19,5 +20,8 @@ export default {
     return requestHandler(request, {
       cloudflare: { env, ctx },
     });
+  },
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runMembershipLapseCron(env.DB));
   },
 } satisfies ExportedHandler<Env>;

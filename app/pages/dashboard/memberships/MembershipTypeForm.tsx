@@ -13,7 +13,17 @@ type RegistrationFieldRow = {
 };
 
 type MembershipOption = {
+  id?: number;
   name: string;
+  slug?: string;
+  description?: string | null;
+  periodMonths?: number | null;
+  renewalMode?: "rolling" | "fixed_date";
+  fixedRenewalMonthDay?: string | null;
+  graceDays?: number;
+  requiresApproval?: boolean;
+  isPublic?: boolean;
+  sortOrder?: number;
   count?: number;
   registrationFields?: unknown[];
 };
@@ -32,6 +42,7 @@ function classNames(...classes: (string | false | undefined)[]) {
 
 const TABS = [
   { key: "details", name: "Details" },
+  { key: "lifecycle", name: "Lifecycle" },
   { key: "permissions", name: "Permissions" },
   { key: "registration", name: "Registration fields" },
 ];
@@ -99,6 +110,15 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
   const [selectedFromList, setSelectedFromList] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [slug, setSlug] = useState("");
+  const [periodMonths, setPeriodMonths] = useState<string>("");
+  const [lifetime, setLifetime] = useState(true);
+  const [renewalMode, setRenewalMode] = useState<"rolling" | "fixed_date">("rolling");
+  const [fixedRenewalMonthDay, setFixedRenewalMonthDay] = useState("");
+  const [graceDays, setGraceDays] = useState("7");
+  const [requiresApproval, setRequiresApproval] = useState(false);
+  const [isPublic, setIsPublic] = useState(true);
+  const [sortOrder, setSortOrder] = useState("0");
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [registrationFieldRows, setRegistrationFieldRows] = useState<RegistrationFieldRow[]>(() => [
     emptyRegistrationRow(),
@@ -110,6 +130,15 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     setSelectedFromList("");
     setName("");
     setDescription("");
+    setSlug("");
+    setPeriodMonths("");
+    setLifetime(true);
+    setRenewalMode("rolling");
+    setFixedRenewalMonthDay("");
+    setGraceDays("7");
+    setRequiresApproval(false);
+    setIsPublic(true);
+    setSortOrder("0");
     setSelectedPermissions([]);
     setRegistrationFieldRows([emptyRegistrationRow()]);
     setCurrentTab("details");
@@ -127,6 +156,19 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     setDescription("");
     setSelectedPermissions([]);
     const opt = membershipOptions.find((m) => m.name === value);
+    if (opt) {
+      setSlug(opt.slug ?? "");
+      setDescription(opt.description ?? "");
+      const pm = opt.periodMonths;
+      setLifetime(pm == null);
+      setPeriodMonths(pm != null ? String(pm) : "");
+      setRenewalMode(opt.renewalMode ?? "rolling");
+      setFixedRenewalMonthDay(opt.fixedRenewalMonthDay ?? "");
+      setGraceDays(String(opt.graceDays ?? 7));
+      setRequiresApproval(Boolean(opt.requiresApproval));
+      setIsPublic(opt.isPublic !== false);
+      setSortOrder(String(opt.sortOrder ?? 0));
+    }
     const defs = opt?.registrationFields;
     if (Array.isArray(defs) && defs.length > 0) {
       setRegistrationFieldRows(
@@ -158,8 +200,39 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     if (isEdit && !selectedFromList) return;
     setSaving(true);
     setFormError("");
+    const lifecyclePayload = {
+      slug: slug.trim() || undefined,
+      periodMonths: lifetime ? null : Number.parseInt(periodMonths, 10) || 0,
+      renewalMode,
+      fixedRenewalMonthDay: renewalMode === "fixed_date" ? fixedRenewalMonthDay.trim() || null : null,
+      graceDays: Number.parseInt(graceDays, 10) || 0,
+      requiresApproval,
+      isPublic,
+      sortOrder: Number.parseInt(sortOrder, 10) || 0,
+    };
     try {
       if (isEdit) {
+        const opt = membershipOptions.find((m) => m.name === selectedFromList || m.name === trimmed);
+        if (opt?.id) {
+          const resUpdate = await fetch("/api/memberships", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "updateType",
+              id: opt.id,
+              name: trimmed,
+              description: description.trim() || undefined,
+              permissions: selectedPermissions,
+              registrationFields: normalizeRegistrationRows(registrationFieldRows),
+              ...lifecyclePayload,
+            }),
+          });
+          const dataUpdate = (await resUpdate.json().catch(() => ({}))) as ApiErrorBody;
+          if (!resUpdate.ok) {
+            setFormError(dataUpdate.error || "Failed to save membership type");
+            return;
+          }
+        }
         if (trimmed !== selectedFromList) {
           const res = await fetch("/api/memberships", {
             method: "POST",
@@ -216,6 +289,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
           description: description.trim() || undefined,
           permissions: selectedPermissions,
           registrationFields: fieldsPayload.length > 0 ? fieldsPayload : undefined,
+          ...lifecyclePayload,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as ApiErrorBody;
@@ -388,6 +462,148 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
                     className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:bg-gray-50 disabled:text-gray-500"
                   />
                 </div>
+              </div>
+            </div>
+          )}
+
+          {currentTab === "lifecycle" && (
+            <div className="mt-6 rounded-lg border border-gray-200 bg-white shadow-sm">
+              <div className="border-b border-gray-200 bg-gray-50/50 px-4 py-3 sm:px-6">
+                <h2 className="text-sm font-medium text-gray-900">Lifecycle</h2>
+                <p className="mt-0.5 text-sm text-gray-500">
+                  Renewal rules, grace period, and signup visibility. Pricing is managed in a later
+                  milestone (read-only for now).
+                </p>
+              </div>
+              <div className="space-y-6 px-4 py-6 sm:px-6">
+                <div>
+                  <label htmlFor="membership-slug" className="block text-sm font-medium text-gray-900">
+                    Slug
+                  </label>
+                  <input
+                    id="membership-slug"
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="e.g. community"
+                    disabled={isEdit && !selectedFromList}
+                    className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:bg-gray-50 disabled:text-gray-500"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="lifetime"
+                    type="checkbox"
+                    checked={lifetime}
+                    onChange={(e) => setLifetime(e.target.checked)}
+                    disabled={isEdit && !selectedFromList}
+                  />
+                  <label htmlFor="lifetime" className="text-sm text-gray-900">
+                    Lifetime (no expiry)
+                  </label>
+                </div>
+                {!lifetime && (
+                  <>
+                    <div>
+                      <label htmlFor="period-months" className="block text-sm font-medium text-gray-900">
+                        Period (months)
+                      </label>
+                      <input
+                        id="period-months"
+                        type="number"
+                        min={1}
+                        value={periodMonths}
+                        onChange={(e) => setPeriodMonths(e.target.value)}
+                        className="mt-1 block w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+                        disabled={isEdit && !selectedFromList}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="renewal-mode" className="block text-sm font-medium text-gray-900">
+                        Renewal mode
+                      </label>
+                      <select
+                        id="renewal-mode"
+                        value={renewalMode}
+                        onChange={(e) =>
+                          setRenewalMode(e.target.value === "fixed_date" ? "fixed_date" : "rolling")
+                        }
+                        disabled={isEdit && !selectedFromList}
+                        className="mt-1 block w-full max-w-md rounded-md border border-gray-300 px-3 py-2 text-sm"
+                      >
+                        <option value="rolling">Rolling (from period start)</option>
+                        <option value="fixed_date">Fixed calendar date (MM-DD)</option>
+                      </select>
+                    </div>
+                    {renewalMode === "fixed_date" && (
+                      <div>
+                        <label htmlFor="fixed-md" className="block text-sm font-medium text-gray-900">
+                          Fixed renewal (MM-DD, UTC)
+                        </label>
+                        <input
+                          id="fixed-md"
+                          type="text"
+                          placeholder="06-15"
+                          value={fixedRenewalMonthDay}
+                          onChange={(e) => setFixedRenewalMonthDay(e.target.value)}
+                          className="mt-1 block w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+                          disabled={isEdit && !selectedFromList}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+                <div>
+                  <label htmlFor="grace-days" className="block text-sm font-medium text-gray-900">
+                    Grace days after expiry
+                  </label>
+                  <input
+                    id="grace-days"
+                    type="number"
+                    min={0}
+                    value={graceDays}
+                    onChange={(e) => setGraceDays(e.target.value)}
+                    className="mt-1 block w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    disabled={isEdit && !selectedFromList}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label className="flex items-center gap-2 text-sm text-gray-900">
+                    <input
+                      type="checkbox"
+                      checked={requiresApproval}
+                      onChange={(e) => setRequiresApproval(e.target.checked)}
+                      disabled={isEdit && !selectedFromList}
+                    />
+                    Requires admin approval
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-gray-900">
+                    <input
+                      type="checkbox"
+                      checked={isPublic}
+                      onChange={(e) => setIsPublic(e.target.checked)}
+                      disabled={isEdit && !selectedFromList}
+                    />
+                    Public on registration page
+                  </label>
+                </div>
+                <div>
+                  <label htmlFor="sort-order" className="block text-sm font-medium text-gray-900">
+                    Sort order
+                  </label>
+                  <input
+                    id="sort-order"
+                    type="number"
+                    value={sortOrder}
+                    onChange={(e) => setSortOrder(e.target.value)}
+                    className="mt-1 block w-full max-w-xs rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    disabled={isEdit && !selectedFromList}
+                  />
+                </div>
+                <p className="text-sm text-gray-500">
+                  Price (minor units / currency): not configured in this milestone — remains null in
+                  the database.
+                </p>
               </div>
             </div>
           )}
