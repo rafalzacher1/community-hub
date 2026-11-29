@@ -25,6 +25,7 @@ import {
 	listGroupMembers,
 	memberAuditSnapshot,
 	rejectJoinRequest,
+	removeGroupMember,
 	requestToJoinGroup,
 	setGroupMemberRole,
 } from "../lib/groups/membership.server";
@@ -89,7 +90,8 @@ type MemberAction =
 	| { action: "approve"; memberId: number }
 	| { action: "reject"; memberId: number }
 	| { action: "invite"; memberId: number }
-	| { action: "setRole"; memberId: number; role: "member" | "moderator" | "admin" };
+	| { action: "setRole"; memberId: number; role: "member" | "moderator" | "admin" }
+	| { action: "remove"; memberId: number };
 
 export async function action({ context, request, params }: Route.ActionArgs) {
 	if (request.method !== "POST") return jsonError("Method not allowed", 405);
@@ -331,6 +333,25 @@ export async function action({ context, request, params }: Route.ActionArgs) {
 			env,
 		);
 		return jsonResponse({ ok: true, membership: result.member });
+	}
+
+	if (body.action === "remove") {
+		const result = await removeGroupMember(db, group.id, targetId);
+		if (!result.ok) return jsonError(result.error, 400);
+		await writeAuditFromRequest(
+			db,
+			request,
+			{
+				actorId: actor.id,
+				action: AuditAction.GROUP_MEMBER_REMOVED,
+				entityType: "group_member",
+				entityId: group.id,
+				before: targetBeforeSnap,
+				after: null,
+			},
+			env,
+		);
+		return jsonResponse({ ok: true });
 	}
 
 	return jsonError("Unknown action", 400);

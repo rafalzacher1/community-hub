@@ -43,6 +43,7 @@ const ROUTE_CAN_MARKERS = [
 	"requireCanSession",
 	"requireCanDashboard",
 	"requireMembersAreaDashboard",
+	"requireGroupManageBySlug",
 ] as const;
 
 export function routeUsesCanGuard(source: string): boolean {
