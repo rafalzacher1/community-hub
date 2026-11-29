@@ -347,12 +347,108 @@ export type UpdateUserRow = {
   linkedin?: string | null;
 };
 
+export async function getMemberAuditSnapshot(db: D1Database, id: number): Promise<Record<string, unknown> | null> {
+  const row = await db
+    .prepare(
+      `SELECT id, email, first_name, last_name, site_role, account_status, deleted_at, directory_visibility
+       FROM members WHERE id = ?`
+    )
+    .bind(id)
+    .first<Record<string, unknown>>();
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    email: String(row.email),
+    firstName: row.first_name != null ? String(row.first_name) : null,
+    lastName: row.last_name != null ? String(row.last_name) : null,
+    siteRole: String(row.site_role),
+    accountStatus: String(row.account_status),
+    deletedAt: row.deleted_at,
+    directoryVisibility: row.directory_visibility != null ? String(row.directory_visibility) : null,
+  };
+}
+
 export function setUserStatus(db: D1Database, id: number, status: "active" | "suspended"): Promise<void> {
   return db
     .prepare("UPDATE members SET account_status = ?, updated_at = ? WHERE id = ?")
     .bind(status, new Date().toISOString(), id)
     .run()
     .then(() => {});
+}
+
+export async function setMemberSiteRole(
+  db: D1Database,
+  id: number,
+  siteRole: "member" | "site_admin"
+): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `UPDATE members SET site_role = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL`
+    )
+    .bind(siteRole, new Date().toISOString(), id)
+    .run();
+  return (r.meta.changes ?? 0) > 0;
+}
+
+export async function softDeleteMember(db: D1Database, id: number): Promise<boolean> {
+  const now = new Date().toISOString();
+  const r = await db
+    .prepare(
+      `UPDATE members SET deleted_at = ?, account_status = 'deleted', updated_at = ? WHERE id = ? AND deleted_at IS NULL`
+    )
+    .bind(now, now, id)
+    .run();
+  return (r.meta.changes ?? 0) > 0;
+}
+
+export async function getMembershipTypeSnapshot(
+  db: D1Database,
+  name: string
+): Promise<Record<string, unknown> | null> {
+  const row = await db
+    .prepare(
+      `SELECT id, name, slug, description, archived_at FROM membership_types WHERE lower(name) = lower(?)`
+    )
+    .bind(name)
+    .first<Record<string, unknown>>();
+  if (!row) return null;
+  return {
+    id: Number(row.id),
+    name: String(row.name),
+    slug: String(row.slug),
+    description: row.description != null ? String(row.description) : null,
+    archivedAt: row.archived_at,
+  };
+}
+
+export async function getPageAuditSnapshot(db: D1Database, slug: string): Promise<Record<string, unknown> | null> {
+  const row = await db.prepare("SELECT id, slug, title, status, visibility FROM pages WHERE slug = ?").bind(slug).first();
+  if (!row) return null;
+  const r = row as Record<string, unknown>;
+  return {
+    id: Number(r.id),
+    slug: String(r.slug),
+    title: String(r.title),
+    status: String(r.status),
+    visibility: String(r.visibility),
+  };
+}
+
+export async function getCampaignAuditSnapshot(db: D1Database, id: number): Promise<Record<string, unknown> | null> {
+  const row = await db
+    .prepare("SELECT id, subject, status, scheduled_at FROM campaigns WHERE id = ?")
+    .bind(id)
+    .first();
+  if (!row) return null;
+  const r = row as Record<string, unknown>;
+  return { id: Number(r.id), subject: String(r.subject), status: String(r.status), scheduledAt: r.scheduled_at };
+}
+
+export async function getSettingAuditSnapshot(db: D1Database, key: string): Promise<Record<string, unknown> | null> {
+  const row = await db.prepare("SELECT key, value FROM settings WHERE key = ?").bind(key).first();
+  if (!row) return null;
+  const r = row as Record<string, unknown>;
+  return { key: String(r.key), value: String(r.value) };
 }
 
 export function touchMemberLogin(db: D1Database, id: number): Promise<void> {

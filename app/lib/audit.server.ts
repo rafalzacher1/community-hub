@@ -1,0 +1,132 @@
+/**
+ * Append-only audit log writer. No update or delete APIs for audit_log.
+ */
+
+export const AuditAction = {
+  MEMBER_ROLE_CHANGED: "member.role_changed",
+  MEMBER_UNSUSPENDED: "member.unsuspended",
+  MEMBER_SUSPENDED: "member.suspended",
+  MEMBER_DELETED: "member.deleted",
+  MEMBER_PROFILE_UPDATED: "member.profile_updated",
+  MEMBERSHIP_TYPE_CREATED: "membership_type.created",
+  MEMBERSHIP_TYPE_RENAMED: "membership_type.renamed",
+  MEMBERSHIP_TYPE_ARCHIVED: "membership_type.archived",
+  MEMBERSHIP_TYPE_FIELDS_UPDATED: "membership_type.fields_updated",
+  MEMBERSHIP_STATUS_CHANGED: "membership.status_changed",
+  MEMBERSHIP_TYPE_REASSIGNED: "membership.type_reassigned",
+  SETTING_UPSERTED: "setting.upserted",
+  PAGE_CREATED: "page.created",
+  PAGE_UPDATED: "page.updated",
+  CAMPAIGN_CREATED: "campaign.created",
+  CAMPAIGN_SENT: "campaign.sent",
+  CAMPAIGN_DISABLED: "campaign.disabled",
+} as const;
+
+export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+
+export type WriteAuditInput = {
+  actorId: number | null;
+  action: AuditAction;
+  entityType: string;
+  entityId: number | null;
+  before?: unknown;
+  after?: unknown;
+  ip?: string | null;
+};
+
+export type AuditHashEnv = {
+  AUDIT_IP_HASH_SECRET?: string;
+};
+
+export function readAuditEnv(env: unknown): AuditHashEnv {
+  if (env && typeof env === "object") {
+    const secret = (env as AuditHashEnv).AUDIT_IP_HASH_SECRET;
+    if (typeof secret === "string" && secret.trim()) {
+      return { AUDIT_IP_HASH_SECRET: secret };
+    }
+  }
+  return {};
+}
+
+export function clientIpFromRequest(request: Request): string | null {
+  const raw =
+    request.headers.get("CF-Connecting-IP") ??
+    request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() ??
+    null;
+  if (!raw || raw === "unknown") return null;
+  return raw;
+}
+
+/** Salted SHA-256 of IP; null when IP or secret is missing. Never store raw IP. */
+export async function hashAuditIp(
+  ip: string | null | undefined,
+  secret: string | null | undefined
+): Promise<string | null> {
+  if (!ip?.trim() || !secret?.trim()) return null;
+  const payload = new TextEncoder().encode(`audit-ip-v1\0${secret}\0${ip.trim()}`);
+  const digest = await crypto.subtle.digest("SHA-256", payload);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function stableJson(value: unknown): string | null {
+  if (value === undefined) return null;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return JSON.stringify({ error: "unserializable" });
+  }
+}
+
+/** Redact known sensitive keys from audit snapshots. */
+export function sanitizeAuditSnapshot(value: unknown): unknown {
+  if (value == null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(sanitizeAuditSnapshot);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === "password" || k === "password_hash" || k === "passwordHash") continue;
+    out[k] = sanitizeAuditSnapshot(v);
+  }
+  return out;
+}
+
+export async function writeAuditFromRequest(
+  db: D1Database,
+  request: Request,
+  input: Omit<WriteAuditInput, "ip">,
+  env: AuditHashEnv = {}
+): Promise<void> {
+  await writeAudit(
+    db,
+    { ...input, ip: clientIpFromRequest(request) },
+    env
+  );
+}
+
+export async function writeAudit(
+  db: D1Database,
+  input: WriteAuditInput,
+  env: AuditHashEnv = {}
+): Promise<void> {
+  const beforeJson = stableJson(
+    input.before !== undefined ? sanitizeAuditSnapshot(input.before) : null
+  );
+  const afterJson = stableJson(input.after !== undefined ? sanitizeAuditSnapshot(input.after) : null);
+  const ipHash = await hashAuditIp(input.ip, env.AUDIT_IP_HASH_SECRET);
+  const at = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO audit_log (at, actor_id, action, entity_type, entity_id, before_json, after_json, ip_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      at,
+      input.actorId,
+      input.action,
+      input.entityType,
+      input.entityId,
+      beforeJson,
+      afterJson,
+      ipHash
+    )
+    .run();
+}
