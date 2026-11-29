@@ -32,6 +32,8 @@ export const AuditAction = {
   GROUP_MEMBER_INVITED: "group.member_invited",
   GROUP_MEMBER_INVITE_ACCEPTED: "group.member_invite_accepted",
   GROUP_MEMBER_ROLE_CHANGED: "group.member_role_changed",
+  GROUP_MEMBER_REMOVED: "group.member_removed",
+  GROUP_MEMBER_BULK_ADDED: "group.member_bulk_added",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

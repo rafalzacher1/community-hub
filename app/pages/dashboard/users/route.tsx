@@ -4,7 +4,9 @@ import type { Route } from "./+types/route";
 import type { MembershipWithRegistrationFields } from "../../../lib/db.server";
 import { getMembershipsWithRegistrationFields } from "../../../lib/db.server";
 import { requireMembersAreaDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { listAllGroupsForAdmin } from "../../../lib/groups/groups.server";
 import { listUsers } from "../../../lib/services/users.server";
+import { BulkAddToGroup } from "./BulkAddToGroup";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
@@ -52,7 +54,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const db = context.cloudflare?.env?.DB;
   const users = await listUsers(db);
   const memberships: MembershipWithRegistrationFields[] = db ? await getMembershipsWithRegistrationFields(db) : [];
-  return { users, memberships };
+  const groups = db
+    ? (await listAllGroupsForAdmin(db))
+        .filter((g) => !g.archivedAt)
+        .map((g) => ({ id: g.id, name: g.name }))
+    : [];
+  return { users, memberships, groups };
 }
 
 export default function DashboardUsersRoute({ loaderData }: Route.ComponentProps) {
@@ -76,7 +83,17 @@ export default function DashboardUsersRoute({ loaderData }: Route.ComponentProps
   }, [tabs, selectedTab]);
   const [actionPending, setActionPending] = useState<{ action: "suspend" | "unsuspend"; id: number } | null>(null);
   const [modalError, setModalError] = useState("");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [groups] = useState(() =>
+    Array.isArray(loaderData?.groups) ? loaderData.groups : [],
+  );
   const fetcher = useFetcher();
+
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
 
   useEffect(() => {
     if (Array.isArray(loaderData?.memberships)) {
@@ -238,6 +255,7 @@ export default function DashboardUsersRoute({ loaderData }: Route.ComponentProps
       <div className="mt-2 flow-root">
         <DataTable
           columns={[
+            { key: "select", header: "" },
             { key: "name", header: "Name" },
             { key: "email", header: "Email" },
             { key: "role", header: "Type" },
@@ -248,7 +266,15 @@ export default function DashboardUsersRoute({ loaderData }: Route.ComponentProps
           emptyMessage="There are no contacts to display."
           renderRow={(user) => (
             <>
-              <td className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-0">
+              <td className="whitespace-nowrap py-4 pl-4 pr-3 sm:pl-0">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(user._id)}
+                  onChange={() => toggleSelect(user._id)}
+                  aria-label={`Select ${user.email}`}
+                />
+              </td>
+              <td className="whitespace-nowrap py-4 pr-3 text-sm font-medium text-gray-900">
                 {user.firstName} {user.lastName}
               </td>
               <td className="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
@@ -298,6 +324,7 @@ export default function DashboardUsersRoute({ loaderData }: Route.ComponentProps
             </>
           )}
         />
+        <BulkAddToGroup groups={groups} selectedIds={selectedIds} />
       </div>
     </main>
   );

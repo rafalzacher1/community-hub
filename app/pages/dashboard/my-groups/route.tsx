@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/route";
 import { requireMembersAreaDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { canManageGroupSlug } from "../../../lib/groups/manage.server";
 import { listMyGroups } from "../../../lib/groups/membership.server";
 
 export function meta() {
@@ -13,8 +14,15 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 		context as DbSessionContext,
 		"view_own_profile",
 	);
-	const groups = await listMyGroups(context.cloudflare.env.DB, dbUser.id);
-	return { groups };
+	const db = context.cloudflare.env.DB;
+	const groups = await listMyGroups(db, dbUser.id);
+	const manageSlugs: Record<string, boolean> = {};
+	for (const { group, membership } of groups) {
+		if (membership.role === "admin" || dbUser.siteRole === "site_admin") {
+			manageSlugs[group.slug] = await canManageGroupSlug(db, dbUser.id, group.slug);
+		}
+	}
+	return { groups, manageSlugs };
 }
 
 export default function MyGroupsPage({ loaderData }: Route.ComponentProps) {
@@ -39,6 +47,14 @@ export default function MyGroupsPage({ loaderData }: Route.ComponentProps) {
 								<span className="ml-2 text-gray-500">
 									{membership.role} · {membership.status}
 								</span>
+								{loaderData.manageSlugs[group.slug] ? (
+									<Link
+										to={`/dashboard/groups/${group.slug}/manage`}
+										className="ml-2 text-indigo-600"
+									>
+										Manage
+									</Link>
+								) : null}
 							</li>
 						))
 					)}

@@ -287,6 +287,33 @@ export async function leaveGroup(
 	return { ok: true, member: existing };
 }
 
+export async function countActiveGroupAdmins(
+	db: D1Database,
+	groupId: number,
+): Promise<number> {
+	const row = await db
+		.prepare(
+			`SELECT COUNT(*) AS n FROM group_members
+       WHERE group_id = ? AND role = 'admin' AND status = 'active'`,
+		)
+		.bind(groupId)
+		.first<{ n: number }>();
+	return Number(row?.n ?? 0);
+}
+
+async function isLastActiveGroupAdmin(
+	db: D1Database,
+	groupId: number,
+	targetMemberId: number,
+): Promise<boolean> {
+	const existing = await getGroupMember(db, groupId, targetMemberId);
+	if (!existing || existing.status !== "active" || existing.role !== "admin") {
+		return false;
+	}
+	const count = await countActiveGroupAdmins(db, groupId);
+	return count <= 1;
+}
+
 export async function setGroupMemberRole(
 	db: D1Database,
 	groupId: number,
@@ -297,6 +324,13 @@ export async function setGroupMemberRole(
 	if (!existing || existing.status !== "active") {
 		return { ok: false, error: "Active group member not found." };
 	}
+	if (role !== "admin" && (await isLastActiveGroupAdmin(db, groupId, targetMemberId))) {
+		return {
+			ok: false,
+			error: "Cannot demote or remove the group's last admin.",
+			code: "last_admin",
+		};
+	}
 	const now = utcIso(new Date());
 	await db
 		.prepare(
@@ -306,6 +340,26 @@ export async function setGroupMemberRole(
 		.run();
 	const member = await getGroupMember(db, groupId, targetMemberId);
 	return { ok: true, member: member ?? undefined };
+}
+
+export async function removeGroupMember(
+	db: D1Database,
+	groupId: number,
+	targetMemberId: number,
+): Promise<GroupActionResult> {
+	const existing = await getGroupMember(db, groupId, targetMemberId);
+	if (!existing || existing.status !== "active") {
+		return { ok: false, error: "Active group member not found." };
+	}
+	if (await isLastActiveGroupAdmin(db, groupId, targetMemberId)) {
+		return {
+			ok: false,
+			error: "Cannot remove the group's last admin.",
+			code: "last_admin",
+		};
+	}
+	await db.prepare("DELETE FROM group_members WHERE id = ?").bind(existing.id).run();
+	return { ok: true, member: existing };
 }
 
 export function memberAuditSnapshot(m: GroupMemberRow | null): unknown {
