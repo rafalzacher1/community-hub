@@ -55,7 +55,14 @@ const initialPosts = [
   },
 ];
 
-function emptyPost() {
+type BlogPost = (typeof initialPosts)[number];
+
+type PostUpdate = Partial<Omit<BlogPost, "category" | "author">> & {
+  category?: Partial<BlogPost["category"]>;
+  author?: Partial<BlogPost["author"]>;
+};
+
+function emptyPost(): BlogPost {
   const d = new Date();
   return {
     id: `new-${Date.now()}`,
@@ -76,17 +83,17 @@ function emptyPost() {
 }
 
 export default function Blogs() {
-  const [posts, setPosts] = useState(initialPosts);
-  /** @type {[string | null, import('react').Dispatch<import('react').SetStateAction<string | null>>]} */
-  const [editingId, setEditingId] = useState(/** @type {string | null} */ (null));
+  const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
-  const updatePost = useCallback((/** @type {string} */ id, /** @type {Record<string, unknown>} */ updates) => {
+  const updatePost = useCallback((id: string, updates: PostUpdate) => {
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
-        const next = { ...p, ...updates };
-        if (updates.category) next.category = { ...p.category, ...updates.category };
-        if (updates.author) next.author = { ...p.author, ...updates.author };
+        const { category, author, ...rest } = updates;
+        const next: BlogPost = { ...p, ...rest };
+        if (category) next.category = { ...p.category, ...category };
+        if (author) next.author = { ...p.author, ...author };
         return next;
       })
     );
@@ -98,7 +105,7 @@ export default function Blogs() {
     setEditingId(post.id);
   }, []);
 
-  const removePost = useCallback((/** @type {string} */ id) => {
+  const removePost = useCallback((id: string) => {
     setPosts((prev) => prev.filter((p) => p.id !== id));
     setEditingId((e) => (e === id ? null : e));
   }, []);

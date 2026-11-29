@@ -1,4 +1,6 @@
 import type { Route } from "./+types/reset-password";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { jsonMessage, jsonResponse } from "../lib/api";
 import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
 
@@ -30,6 +32,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   );
 }
 
-export default function ApiResetPassword() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

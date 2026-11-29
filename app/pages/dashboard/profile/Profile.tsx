@@ -8,15 +8,36 @@ import {
 } from '@headlessui/react';
 import { EllipsisVerticalIcon } from '@heroicons/react/20/solid';
 
+declare global {
+  interface Window {
+    pageData?: {
+      user_id?: string;
+    };
+  }
+}
+
+type ProfileInfoRow = {
+  label: string;
+  value: string;
+};
+
+type ProfileApiData = {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  membership?: string;
+  profileExtra?: Record<string, unknown>;
+};
+
 export default function Profile() {
   const [userId, setUserId] = useState('');
-  const [page, setPage] = useState(null);
-  const [error, setError] = useState(null);
+  const [page, setPage] = useState<ProfileInfoRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.pageData) {
-      const userId = window.pageData.user_id || '';
-      setUserId(userId);
+      const id = window.pageData.user_id || '';
+      setUserId(id);
     }
   }, []);
 
@@ -26,8 +47,8 @@ export default function Profile() {
       try {
         const response = await fetch(`/api/profile/${userId}`);
         if (!response.ok) throw new Error('Page not found');
-        const data = await response.json();
-        const formattedProfileInfo = [
+        const data = (await response.json()) as ProfileApiData;
+        const formattedProfileInfo: ProfileInfoRow[] = [
           { label: "Full name", value: `${data.firstName ?? ""} ${data.lastName ?? ""}`.trim() || "—" },
           { label: "Email address", value: data.email ?? "—" },
           { label: "Membership", value: data.membership ?? "—" },
@@ -42,7 +63,7 @@ export default function Profile() {
         }));
         setPage([...formattedProfileInfo, ...extraRows]);
       } catch (err) {
-        setError(err.message);
+        setError(err instanceof Error ? err.message : 'Unknown error');
       }
     }
     fetchPageData();

@@ -1,4 +1,6 @@
 import type { Route } from "./+types/profile.$userId";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import type { UpdateUserRow } from "../lib/db.server";
 import { updateUser } from "../lib/db.server";
 import { stringifyProfileExtra } from "../lib/membership-registration-fields";
@@ -80,6 +82,6 @@ export async function action({ context, request, params }: Route.ActionArgs) {
   return jsonResponse({ message: "Profile updated" });
 }
 
-export default function ApiProfile() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

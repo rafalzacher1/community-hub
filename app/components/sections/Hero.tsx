@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState, useCallback } from "react";
 import { TextInput, Textarea } from "../ui/Input";
 
@@ -9,7 +8,25 @@ const initialStats = [
   { label: "Raised", value: "$25M" },
 ];
 
-const initialContent = {
+type StatRow = { label: string; value: string };
+
+type HeroContent = {
+  companyValues: {
+    heading: string;
+    title: string;
+    paragraphs: string[];
+  };
+  testimonial: {
+    quote: string;
+    author: string;
+    logoSrc: string;
+  };
+  image: { src: string };
+  ctaText: string;
+  ctaHref: string;
+};
+
+const initialContent: HeroContent = {
   companyValues: {
     heading: "Company values",
     title: "On a mission to empower remote teams",
@@ -33,11 +50,13 @@ const initialContent = {
 };
 
 export default function Hero() {
-  const [stats, setStats] = useState(() => initialStats.map((s) => ({ ...s })));
-  const [content, setContent] = useState(() => JSON.parse(JSON.stringify(initialContent)));
+  const [stats, setStats] = useState<StatRow[]>(() => initialStats.map((s) => ({ ...s })));
+  const [content, setContent] = useState<HeroContent>(() =>
+    JSON.parse(JSON.stringify(initialContent)) as HeroContent,
+  );
   const [editing, setEditing] = useState(false);
 
-  const setParagraph = useCallback((index, text) => {
+  const setParagraph = useCallback((index: number, text: string) => {
     setContent((c) => {
       const next = { ...c, companyValues: { ...c.companyValues, paragraphs: [...c.companyValues.paragraphs] } };
       next.companyValues.paragraphs[index] = text;
@@ -55,15 +74,15 @@ export default function Hero() {
     }));
   }, []);
 
-  const removeParagraph = useCallback((index) => {
+  const removeParagraph = useCallback((index: number) => {
     setContent((c) => {
       if (c.companyValues.paragraphs.length <= 1) return c;
-      const paragraphs = c.companyValues.paragraphs.filter((_, i) => i !== index);
+      const paragraphs = c.companyValues.paragraphs.filter((_: string, i: number) => i !== index);
       return { ...c, companyValues: { ...c.companyValues, paragraphs } };
     });
   }, []);
 
-  const updateStat = useCallback((i, field, value) => {
+  const updateStat = useCallback((i: number, field: keyof StatRow, value: string) => {
     setStats((prev) => {
       const next = [...prev];
       next[i] = { ...next[i], [field]: value };

@@ -2,12 +2,19 @@ import React from "react";
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import Button from "./Button";
 
+type ModalProps = {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  message?: string;
+  children?: React.ReactNode;
+};
+
 /**
  * Reusable modal dialog.
- * @param {{ open: boolean, onClose: () => void, title?: string, message?: string, children?: React.ReactNode }} props
- * - Use `message` for simple text + OK button; use `children` for custom content.
+ * Use `message` for simple text + OK button; use `children` for custom content.
  */
-export default function Modal({ open, onClose, title, message, children }) {
+export default function Modal({ open, onClose, title, message, children }: ModalProps) {
   return (
     <Dialog open={open} onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 flex w-screen items-center justify-center bg-black/50 p-4">

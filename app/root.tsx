@@ -11,8 +11,8 @@ import { useLocation } from "react-router";
 import type { Route } from "./+types/root";
 import { getSession, type SessionContext } from "./lib/session.server";
 import { getSafeUserById } from "./lib/services/users.server";
-import PageLayout from "./components/Layout.jsx";
-import Error404 from "./components/Error404.jsx";
+import PageLayout from "./components/Layout";
+import Error404 from "./components/Error404";
 import "./app.css";
 
 export async function loader({ context, request }: Route.LoaderArgs) {

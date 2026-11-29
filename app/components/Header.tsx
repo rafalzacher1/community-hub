@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useRouteLoaderData } from 'react-router';
 import { Popover, PopoverButton, PopoverGroup, PopoverPanel, Menu, MenuButton, MenuItem, MenuItems, Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
 import { BellIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
 
@@ -10,7 +11,13 @@ const profile = {
 };
 
 // Profile links for logged-in users
-const profileLinks = [
+type ProfileLink = {
+  name: string;
+  href: string;
+  isLogout?: boolean;
+};
+
+const profileLinks: ProfileLink[] = [
   { name: 'Your Profile', href: '/dashboard/profile' },
   { name: 'Settings', href: '#' },
   { name: 'My tickets', href: '#'},
@@ -201,41 +208,9 @@ const navigation = {
 }
 
 export default function Example() {
-  // const [navigation, setNavigation] = useState({ categories: [], other: [] });
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const rootData = useRouteLoaderData('root') as { user?: { id: string; email: string } } | undefined;
+  const isLoggedIn = rootData?.user != null;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Check login status when component mounts
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const response = await fetch('/dashboard/check-session'); // Your API to check session
-        if (response.ok) {
-          setIsLoggedIn(true); // Set as logged in if session is valid
-        } else {
-          setIsLoggedIn(false); // Otherwise, set as logged out
-        }
-      } catch (error) {
-        console.error('Error checking session:', error);
-        setIsLoggedIn(false);
-      }
-    }
-
-    checkSession();
-
-    // Fetch navigation data from the API
-    // const fetchNavigation = async () => {
-    //   try {
-    //     const response = await fetch('/api/navigation');
-    //     const data = await response.json();
-    //     setNavigation(data);
-    //   } catch (error) {
-    //     console.error('Error fetching navigation data:', error);
-    //   }
-    // };
-
-    // fetchNavigation();
-  }, []);
 
   return (
     <div className="bg-gray-800">

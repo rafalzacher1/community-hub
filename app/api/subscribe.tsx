@@ -1,4 +1,6 @@
 import type { Route } from "./+types/subscribe";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { subscribe as subscribeEmail } from "../lib/services/subscribe.server";
 import { jsonMessage, jsonError, jsonResponse } from "../lib/api";
 import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
@@ -32,6 +34,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   return jsonMessage(result.message, 201);
 }
 
-export default function ApiSubscribe() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

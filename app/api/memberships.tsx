@@ -1,4 +1,6 @@
 import type { Route } from "./+types/memberships";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import {
   getMembershipsWithRegistrationFields,
   insertMembership,
@@ -127,6 +129,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   return jsonError("Invalid action", 400);
 }
 
-export default function ApiMemberships() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

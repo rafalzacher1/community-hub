@@ -1,4 +1,6 @@
 import type { Route } from "./+types/users";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { listUsers } from "../lib/services/users.server";
 import { setUserStatus } from "../lib/db.server";
 import { jsonResponse, jsonError } from "../lib/api";
@@ -32,6 +34,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   return jsonResponse({ message: action === "suspend" ? "User suspended" : "User unsuspended" });
 }
 
-export default function ApiUsers() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

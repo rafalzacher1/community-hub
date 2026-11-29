@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import type { FormEvent } from 'react';
 
 const NewsletterSubscription = () => {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
 
@@ -23,8 +24,8 @@ const NewsletterSubscription = () => {
         setMessage('Subscription successful! Confirmation email sent.');
         setIsError(false);
       } else if (response.status === 400) {
-        const data = await response.json();
-        setMessage(data.message);
+        const data = (await response.json()) as { message?: string };
+        setMessage(data.message ?? 'Invalid request');
         setIsError(true);
       } else {
         setMessage('Subscription failed. Please try again.');

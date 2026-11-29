@@ -1,4 +1,6 @@
 import type { Route } from "./+types/login";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { login as loginUser } from "../lib/services/auth.server";
 import { sessionCookieHeader } from "../lib/session.server";
 import { jsonResponse } from "../lib/api";
@@ -45,6 +47,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   });
 }
 
-export default function ApiLogin() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

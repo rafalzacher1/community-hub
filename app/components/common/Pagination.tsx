@@ -4,7 +4,7 @@ import { ArrowLongLeftIcon, ArrowLongRightIcon } from '@heroicons/react/20/solid
 
 export default function Example() {
   return (
-    <div class="mx-auto max-w-7xl py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl py-8 sm:px-6 lg:px-8">
       <nav className="flex items-center justify-between border-t border-gray-200 px-4 sm:px-0">
         <div className="-mt-px flex w-0 flex-1">
           <a

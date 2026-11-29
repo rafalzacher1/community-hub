@@ -1,4 +1,6 @@
 import type { Route } from "./+types/register";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { registerFromBody } from "../lib/services/auth.server";
 import { jsonMessage, jsonResponse } from "../lib/api";
 import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
@@ -33,6 +35,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   return jsonMessage("User registered successfully", 201);
 }
 
-export default function ApiRegister() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;
