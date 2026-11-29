@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS events (
   registration_opens_at TEXT,
   registration_closes_at TEXT,
   allow_guests INTEGER NOT NULL DEFAULT 0,
+  reminder_hours_before INTEGER NOT NULL DEFAULT 24,
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'cancelled')),
   archived_at TEXT,
   created_by INTEGER REFERENCES members(id),
@@ -227,6 +228,16 @@ CREATE TABLE IF NOT EXISTS event_registrations (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   UNIQUE (event_id, member_id)
+);
+
+CREATE TABLE IF NOT EXISTS event_registration_sends (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  registration_id INTEGER NOT NULL REFERENCES event_registrations(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('waitlist_promoted', 'event_reminder')),
+  period_key TEXT NOT NULL,
+  sent_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  email_log_id INTEGER REFERENCES email_send_log(id) ON DELETE SET NULL,
+  UNIQUE (registration_id, kind, period_key)
 );
 
 CREATE TABLE IF NOT EXISTS calendar_tokens (

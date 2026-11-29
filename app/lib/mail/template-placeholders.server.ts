@@ -33,3 +33,16 @@ export function applySafeTemplatePlaceholders(
 	}
 	return out.replace(/\{\{[^}]+\}\}/g, "");
 }
+
+/** Replace {{key}} placeholders for event and guest mail templates. */
+export function applyGenericTemplatePlaceholders(
+	template: string,
+	values: Record<string, string>,
+): string {
+	let out = template;
+	for (const [key, raw] of Object.entries(values)) {
+		const safe = escapePlainTextForEmail(raw);
+		out = out.replaceAll(`{{${key}}}`, safe);
+	}
+	return out.replace(/\{\{[^}]+\}\}/g, "");
+}

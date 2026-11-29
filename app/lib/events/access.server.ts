@@ -41,7 +41,7 @@ export function buildEventResource(
 	};
 }
 
-function memberMeetsEventTiers(event: EventRow, ctx: EventViewerContext): boolean {
+export function memberMeetsEventTiers(event: EventRow, ctx: EventViewerContext): boolean {
 	if (event.visibility !== "tiers") return true;
 	if (event.tierTypeIds.length === 0) return true;
 	if (ctx.userTierTypeId == null) return false;

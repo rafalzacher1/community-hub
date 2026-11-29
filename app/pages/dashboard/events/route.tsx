@@ -27,7 +27,10 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function DashboardEventsPage({ loaderData }: Route.ComponentProps) {
-	const [events, setEvents] = useState<EventRow[]>([]);
+	type EventListRow = EventRow & {
+		registrationCounts?: { going: number; waitlisted: number };
+	};
+	const [events, setEvents] = useState<EventListRow[]>([]);
 	const [error, setError] = useState("");
 	const [form, setForm] = useState({
 		id: 0,
@@ -45,6 +48,9 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 		tierTypeIds: "",
 		registrationOpensAtLocal: "",
 		registrationClosesAtLocal: "",
+		waitlistEnabled: false,
+		allowGuests: false,
+		reminderHoursBefore: "24",
 	});
 
 	const refresh = async () => {
@@ -53,7 +59,7 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 			setError("Failed to load events");
 			return;
 		}
-		setEvents((await res.json()) as EventRow[]);
+		setEvents((await res.json()) as EventListRow[]);
 	};
 
 	useEffect(() => {
@@ -88,6 +94,9 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 			tierTypeIds: "",
 			registrationOpensAtLocal: "",
 			registrationClosesAtLocal: "",
+			waitlistEnabled: false,
+			allowGuests: false,
+			reminderHoursBefore: "24",
 		});
 		await refresh();
 	};
@@ -112,6 +121,9 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 			tierTypeIds,
 			registrationOpensAtLocal: form.registrationOpensAtLocal || null,
 			registrationClosesAtLocal: form.registrationClosesAtLocal || null,
+			waitlistEnabled: form.waitlistEnabled,
+			allowGuests: form.allowGuests,
+			reminderHoursBefore: Number(form.reminderHoursBefore) || 24,
 		};
 		if (form.id) {
 			await post({ action: "update", id: form.id, ...base });
@@ -137,6 +149,9 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 			tierTypeIds: e.tierTypeIds.join(","),
 			registrationOpensAtLocal: "",
 			registrationClosesAtLocal: "",
+			waitlistEnabled: e.waitlistEnabled,
+			allowGuests: e.allowGuests,
+			reminderHoursBefore: String(e.reminderHoursBefore),
 		});
 	};
 
@@ -208,6 +223,34 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 						value={form.description}
 						onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
 					/>
+					<label className="flex items-center gap-2 text-sm">
+						<input
+							type="checkbox"
+							checked={form.waitlistEnabled}
+							onChange={(e) =>
+								setForm((f) => ({ ...f, waitlistEnabled: e.target.checked }))
+							}
+						/>
+						Waitlist when full
+					</label>
+					<label className="flex items-center gap-2 text-sm">
+						<input
+							type="checkbox"
+							checked={form.allowGuests}
+							onChange={(e) =>
+								setForm((f) => ({ ...f, allowGuests: e.target.checked }))
+							}
+						/>
+						Allow guest RSVPs (public events)
+					</label>
+					<input
+						className="rounded-md border-gray-300"
+						placeholder="Reminder hours before start"
+						value={form.reminderHoursBefore}
+						onChange={(e) =>
+							setForm((f) => ({ ...f, reminderHoursBefore: e.target.value }))
+						}
+					/>
 				</div>
 				<Button type="button" onClick={() => void save()}>
 					{form.id ? "Save draft" : "Create draft"}
@@ -217,6 +260,13 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 						<li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
 							<span>
 								{e.title} ({e.status})
+								{e.registrationCounts && (
+									<span className="text-gray-500">
+										{" "}
+										· {e.registrationCounts.going} going,{" "}
+										{e.registrationCounts.waitlisted} waitlist
+									</span>
+								)}
 							</span>
 							<span className="flex gap-2">
 								<button type="button" className="text-indigo-600" onClick={() => edit(e)}>
