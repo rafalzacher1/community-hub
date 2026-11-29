@@ -1,23 +1,23 @@
 import type { Route } from "./+types/profile.$userId";
-import type { UpdateUserRow, User } from "../lib/db.server";
-import { getUserById } from "../lib/services/users.server";
+import type { UpdateUserRow } from "../lib/db.server";
 import { updateUser } from "../lib/db.server";
 import { stringifyProfileExtra } from "../lib/membership-registration-fields";
+import { getSafeUserById } from "../lib/services/users.server";
 import { jsonResponse, jsonError } from "../lib/api";
+import { assertCsrf, isAdmin, requireUser, type DbSessionContext } from "../lib/auth.server";
 
-function publicUserJson(user: User) {
-  const { password: _p, ...rest } = user;
-  return rest;
-}
-
-export async function loader({ context, params }: Route.LoaderArgs) {
+export async function loader({ context, request, params }: Route.LoaderArgs) {
+  const sessionUser = await requireUser(request, context as DbSessionContext);
   const userId = params.userId;
   if (!userId) return jsonError("User not found", 404);
   const id = parseInt(userId, 10);
   if (!Number.isFinite(id)) return jsonError("User not found", 404);
-  const user = await getUserById(context.cloudflare.env.DB, id);
+  if (sessionUser.id !== id && !isAdmin(sessionUser)) {
+    return jsonError("Forbidden", 403);
+  }
+  const user = await getSafeUserById(context.cloudflare.env.DB, id);
   if (!user) return jsonError("User not found", 404);
-  return jsonResponse(publicUserJson(user));
+  return jsonResponse(user);
 }
 
 type UpdateProfileBody = {
@@ -34,16 +34,21 @@ type UpdateProfileBody = {
   instagram?: string | null;
   linkedin?: string | null;
   about?: string | null;
-  /** Replace custom registration keys (object of string values). */
   profileExtra?: Record<string, string> | null;
 };
 
 export async function action({ context, request, params }: Route.ActionArgs) {
   if (request.method !== "PATCH" && request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  const sessionUser = await requireUser(request, context as DbSessionContext);
   const userId = params.userId;
   if (!userId) return jsonError("User not found", 404);
   const id = parseInt(userId, 10);
   if (!Number.isFinite(id)) return jsonError("User not found", 404);
+  if (sessionUser.id !== id && !isAdmin(sessionUser)) {
+    return jsonError("Forbidden", 403);
+  }
   let body: UpdateProfileBody;
   try {
     body = (await request.json()) as UpdateProfileBody;

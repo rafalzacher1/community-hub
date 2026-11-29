@@ -1,7 +1,8 @@
 import { useEffect, Suspense, lazy } from "react";
 import { useParams } from "react-router";
 import type { Route } from "./+types/$user";
-import { getUserById } from "../../../lib/services/users.server";
+import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { getSafeUserById } from "../../../lib/services/users.server";
 import Loading from "../../../components/Loading";
 
 const Profile = lazy(() => import("../profile/Profile"));
@@ -10,12 +11,13 @@ export function meta() {
   return [{ title: "User Profile" }];
 }
 
-export async function loader({ context, params }: Route.LoaderArgs) {
+export async function loader({ context, request, params }: Route.LoaderArgs) {
+  await requireAdminDashboard(request, context as DbSessionContext);
   const userParam = params.user;
   if (!userParam) return { user: null };
   const id = parseInt(userParam, 10);
   if (!Number.isFinite(id)) return { user: null };
-  const user = await getUserById(context.cloudflare.env.DB, id);
+  const user = await getSafeUserById(context.cloudflare.env.DB, id);
   return { user };
 }
 

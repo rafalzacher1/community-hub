@@ -3,6 +3,7 @@ import { useRouteLoaderData, useFetcher } from "react-router";
 import type { Route } from "./+types/route";
 import type { MembershipWithRegistrationFields } from "../../../lib/db.server";
 import { getMembershipsWithRegistrationFields } from "../../../lib/db.server";
+import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { listUsers } from "../../../lib/services/users.server";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
@@ -46,7 +47,8 @@ export function meta() {
   return [{ title: "Users" }];
 }
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
+  await requireAdminDashboard(request, context as DbSessionContext);
   const db = context.cloudflare?.env?.DB;
   const users = await listUsers(db);
   const memberships: MembershipWithRegistrationFields[] = db ? await getMembershipsWithRegistrationFields(db) : [];

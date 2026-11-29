@@ -149,7 +149,7 @@ const faqs = [
   {
     question: "How can I become a the community Member?",
     answer:
-      "You can easily sign up by visiting our Membership page on the website. Fill out the registration form, choose your plan (e.g., Member, Alumni, or Branch), and start enjoying all the benefits the community has to offer! <a href='/register' class='text-red-600'>Click here to join!</a>",
+      "You can easily sign up by visiting our Membership page on the website (/register). Fill out the registration form, choose your plan (e.g., Member, Alumni, or Branch), and start enjoying all the benefits the community has to offer!",
   },
   {
     question: "Can I participate in the community projects as a Member?",
@@ -547,10 +547,9 @@ export default function Home(_props: Route.ComponentProps) {
                     </DisclosureButton>
                   </dt>
                   <DisclosurePanel as="dd" className="mt-2 pr-12">
-                    <p
-                      className="text-base leading-7 text-gray-600"
-                      dangerouslySetInnerHTML={{ __html: faq.answer }}
-                    />
+                    <p className="text-base leading-7 text-gray-600 whitespace-pre-line">
+                      {faq.answer}
+                    </p>
                   </DisclosurePanel>
                 </Disclosure>
               ))}

@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Route } from "./+types/route";
 import { listPages } from "../../../lib/services/pages.server";
-import { getSession } from "../../../lib/session.server";
-import { getUserById } from "../../../lib/services/users.server";
+import { requireAdminDashboard, toSafeUser, type DbSessionContext } from "../../../lib/auth.server";
 import { PageForm } from "./$slug";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
@@ -24,18 +23,13 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
+  const user = await requireAdminDashboard(request, context as DbSessionContext);
   const url = new URL(request.url);
   const isNew = url.searchParams.get("new") !== null;
   if (isNew) {
-    let currentUser: { fullName: string; id: string } | null = null;
-    const session = await getSession(request, context);
-    if (session) {
-      const dbUser = await getUserById(context.cloudflare?.env?.DB, Number(session.id));
-      if (dbUser) {
-        const fullName = [dbUser.firstName, dbUser.lastName].filter(Boolean).join(" ").trim() || dbUser.email;
-        currentUser = { fullName, id: String(dbUser.id) };
-      }
-    }
+    const safe = toSafeUser(user);
+    const fullName = [safe.firstName, safe.lastName].filter(Boolean).join(" ").trim() || safe.email;
+    const currentUser = { fullName, id: String(safe.id) };
     return { pages: null, mode: "new" as const, currentUser };
   }
   const pages = await listPages(context.cloudflare?.env?.DB);

@@ -1,14 +1,19 @@
 import type { Route } from "./+types/pages";
 import { listPages, createPage } from "../lib/services/pages.server";
 import { jsonResponse, jsonError } from "../lib/api";
+import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
+  await requireAdmin(request, context as DbSessionContext);
   const pages = await listPages(context.cloudflare.env.DB);
   return jsonResponse(pages);
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  await requireAdmin(request, context as DbSessionContext);
   let body: { title?: string; slug?: string; content?: string };
   try {
     body = (await request.json()) as { title?: string; slug?: string; content?: string };

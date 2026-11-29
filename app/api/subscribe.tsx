@@ -1,9 +1,18 @@
 import type { Route } from "./+types/subscribe";
 import { subscribe as subscribeEmail } from "../lib/services/subscribe.server";
 import { jsonMessage, jsonError, jsonResponse } from "../lib/api";
+import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
+
+export async function loader() {
+  return jsonResponse({ error: "Unauthorized" }, 401);
+}
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  const limited = await enforceRateLimit(context as DbSessionContext, "subscribe", request, 15, 3600);
+  if (limited) return limited;
   let email: string;
   const contentType = request.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {

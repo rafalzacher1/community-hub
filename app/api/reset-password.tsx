@@ -1,8 +1,17 @@
 import type { Route } from "./+types/reset-password";
 import { jsonMessage, jsonResponse } from "../lib/api";
+import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
+
+export async function loader() {
+  return jsonResponse({ error: "Unauthorized" }, 401);
+}
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonMessage("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  const limited = await enforceRateLimit(context as DbSessionContext, "reset-password", request, 10, 3600);
+  if (limited) return limited;
   const contentType = request.headers.get("Content-Type") ?? "";
   let email = "";
   if (contentType.includes("application/json")) {
@@ -15,7 +24,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   if (!email) {
     return jsonResponse({ message: "Email is required." }, 400);
   }
-  // TODO: use context.cloudflare.env (DB, RESEND_API_KEY) to look up user and send reset email
   return jsonMessage(
     "If an account exists, we've sent reset instructions to that email.",
     200

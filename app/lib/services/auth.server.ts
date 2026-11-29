@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { BCRYPT_ROUNDS, MIN_PASSWORD_LENGTH } from "../auth.server";
 import type { CreateUserRow } from "../db.server";
 import {
   createUser,
@@ -101,6 +102,9 @@ export async function register(db: D1Database, input: RegisterInput): Promise<Re
   const email = input.email.trim();
   const password = input.password;
   if (!email || !password) return { ok: false, error: "Email and password are required." };
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { ok: false, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
   const firstName = String(input.firstName ?? "").trim();
   const lastName = String(input.lastName ?? "").trim();
   if (!firstName || !lastName) {
@@ -108,8 +112,9 @@ export async function register(db: D1Database, input: RegisterInput): Promise<Re
   }
   const existing = await getUserByEmail(db, email);
   if (existing) return { ok: false, error: "A user with this email already exists." };
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const membershipId = await resolveMembershipId(db, input.membership ?? null);
+  const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  // Registration always creates a plain member; never honor client-supplied membership/role.
+  const membershipId = await resolveMembershipId(db, "member");
   const defs = await getRegistrationFieldsByMembershipId(db, membershipId);
 
   if (defs.length > 0) {
@@ -177,6 +182,9 @@ export async function login(
   if (!trimmed || !password) return { ok: false, error: "Email and password are required." };
   const user = await getUserByEmail(context.cloudflare.env.DB, trimmed);
   if (!user) return { ok: false, error: "Invalid email or password." };
+  if (user.status === "suspended") {
+    return { ok: false, error: "This account has been suspended." };
+  }
   const match = await bcrypt.compare(password, user.password);
   if (!match) return { ok: false, error: "Invalid email or password." };
   const { sessionId } = await setSession(context, { id: String(user.id), email: user.email });
