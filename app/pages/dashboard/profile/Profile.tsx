@@ -57,11 +57,9 @@ export default function Profile() {
           data.profileExtra && typeof data.profileExtra === "object" && !Array.isArray(data.profileExtra)
             ? data.profileExtra
             : {};
-        const extraRows = Object.keys(extra).map((key) => ({
-          label: key,
-          value: extra[key] != null && String(extra[key]).trim() !== "" ? String(extra[key]) : "—",
-        }));
-        setPage([...formattedProfileInfo, ...extraRows]);
+        // Legacy DB columns and profileExtra custom fields return in M5; show core fields only.
+        void extra;
+        setPage(formattedProfileInfo);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
       }

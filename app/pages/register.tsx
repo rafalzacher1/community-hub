@@ -4,6 +4,7 @@ import type { Route } from "./+types/register";
 import type { MembershipWithRegistrationFields } from "../lib/db.server";
 import type { RegistrationFieldDef } from "../lib/membership-registration-fields";
 import { getMembershipsWithRegistrationFields } from "../lib/db.server";
+import { siteConfig } from "../config/site";
 
 const inputClass =
   "block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm sm:leading-6";
@@ -23,7 +24,7 @@ function planQueryToMembershipName(plan: string | null): string {
 }
 
 export function meta() {
-  return [{ title: "Join the community" }];
+  return [{ title: siteConfig.registration.title }];
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
@@ -37,20 +38,7 @@ type FormState = {
   firstName: string;
   lastName: string;
   password: string;
-  about: string;
-  photo: string;
   email: string;
-  studentEmail: string;
-  country: string;
-  city: string;
-  dob: string;
-  spaceWord: string;
-  website: string;
-  facebook: string;
-  twitterX: string;
-  instagram: string;
-  linkedin: string;
-  comments: string;
 };
 
 const initialForm: FormState = {
@@ -58,20 +46,7 @@ const initialForm: FormState = {
   firstName: "",
   lastName: "",
   password: "",
-  about: "",
-  photo: "",
   email: "",
-  studentEmail: "",
-  country: "",
-  city: "",
-  dob: "",
-  spaceWord: "",
-  website: "",
-  facebook: "",
-  twitterX: "",
-  instagram: "",
-  linkedin: "",
-  comments: "",
 };
 
 /** Shown in the fixed "Account" block; also omitted from the per–type field list to avoid duplicates. */
@@ -196,13 +171,9 @@ export default function RegisterPage({ loaderData }: Route.ComponentProps) {
       <div className="mx-auto max-w-7xl bg-white px-4 pt-24 sm:px-6 sm:pt-32 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <h1 className="flex items-center justify-center pb-8 text-xl font-semibold text-gray-900">
-            Join the community
+            {siteConfig.registration.title}
           </h1>
-          <p className="pb-4">
-            Membership is free and open to all. Choose a membership type, then complete your details. Every account
-            requires email, password, first name, and last name; your organisation may ask for extra fields for some
-            types.
-          </p>
+          <p className="pb-4">{siteConfig.registration.intro}</p>
         </div>
       </div>
 

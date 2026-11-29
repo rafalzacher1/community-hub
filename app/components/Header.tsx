@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
+import { siteConfig } from '../config/site';
 import { Popover, PopoverButton, PopoverGroup, PopoverPanel, Menu, MenuButton, MenuItem, MenuItems, Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
 import { BellIcon, Bars3Icon, XMarkIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
 
@@ -221,10 +222,10 @@ export default function Example() {
               {/* Logo */}
               <div className="flex flex-1">
                 <a href="/">
-                  <span className="sr-only">Your Company</span>
+                  <span className="sr-only">{siteConfig.logos.headerAlt}</span>
                   <img
-                    alt=""
-                    src="/img/common/white_logo.png"
+                    src={siteConfig.logos.header}
+                    alt={siteConfig.logos.headerAlt}
                     className="h-8 w-auto"
                   />
                 </a>

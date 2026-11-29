@@ -45,24 +45,8 @@ const REGISTRATION_FIELD_TYPES = [
 ];
 
 /** Suggested keys that map to user columns or custom storage. */
-const PRESET_FIELD_KEYS = [
-  "firstName",
-  "lastName",
-  "email",
-  "studentEmail",
-  "about",
-  "photo",
-  "country",
-  "city",
-  "dob",
-  "spaceWord",
-  "website",
-  "facebook",
-  "twitterX",
-  "instagram",
-  "linkedin",
-  "comments",
-];
+/** Demo presets — full custom registration editor ships in M5. */
+const PRESET_FIELD_KEYS = ["about", "photo", "website"];
 
 function emptyRegistrationRow(): RegistrationFieldRow {
   return {
