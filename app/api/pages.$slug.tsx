@@ -1,4 +1,6 @@
 import type { Route } from "./+types/pages.$slug";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { getPageBySlug, updatePage } from "../lib/services/pages.server";
 import { jsonResponse, jsonError } from "../lib/api";
 import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
@@ -36,6 +38,6 @@ export async function action({ context, request, params }: Route.ActionArgs) {
   return jsonResponse({ message: "Page updated successfully" });
 }
 
-export default function ApiPagesSlug() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

@@ -5,16 +5,15 @@
  * Usage:
  *   node scripts/bootstrap-admin.mjs --email you@example.com --password 'your-secure-password'
  *   node scripts/bootstrap-admin.mjs --remote   # prompts for email/password
- *
- * Password must be at least 12 characters (same rule as registration).
  */
 
 import { createInterface } from "node:readline";
 import { spawnSync } from "node:child_process";
-import bcrypt from "bcryptjs";
-
-const MIN_PASSWORD_LENGTH = 12;
-const BCRYPT_ROUNDS = 12;
+import {
+  buildBootstrapAdminSql,
+  hashAdminPassword,
+  MIN_PASSWORD_LENGTH,
+} from "./lib/bootstrap-admin-core.mjs";
 
 function parseArgs(argv) {
   const out = { remote: false, email: null, password: null };
@@ -54,43 +53,24 @@ function prompt(label, { hidden = false } = {}) {
   });
 }
 
-function sqlEscape(value) {
-  return value.replace(/'/g, "''");
-}
-
 async function main() {
   const args = parseArgs(process.argv);
   let email = args.email;
   let password = args.password;
   if (!email) email = await prompt("Admin email: ");
-  if (!password) password = await prompt("Admin password (min 12 chars): ", { hidden: true });
+  if (!password) password = await prompt(`Admin password (min ${MIN_PASSWORD_LENGTH} chars): `, { hidden: true });
 
   if (!email) {
     console.error("Email is required.");
     process.exit(1);
   }
-  if (!password || password.length < MIN_PASSWORD_LENGTH) {
-    console.error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-    process.exit(1);
-  }
 
-  const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  const sql = `
-INSERT OR IGNORE INTO memberships (name) VALUES ('admin');
-INSERT INTO users (email, password, membership_id, firstName, lastName, status)
-SELECT
-  '${sqlEscape(email)}',
-  '${sqlEscape(hash)}',
-  (SELECT id FROM memberships WHERE lower(name) = 'admin' LIMIT 1),
-  'Admin',
-  'User',
-  'active'
-WHERE NOT EXISTS (SELECT 1 FROM users u JOIN memberships m ON m.id = u.membership_id WHERE lower(m.name) = 'admin');
-`.trim();
+  const hash = await hashAdminPassword(password);
+  const sql = buildBootstrapAdminSql(email, hash);
 
   const flag = args.remote ? "--remote" : "--local";
   const cmd = ["wrangler", "d1", "execute", "community_hub", flag, "--command", sql];
-  const result = spawnSync("npx", cmd, { stdio: "inherit", shell: false });
+  const result = spawnSync("pnpm", ["exec", ...cmd], { stdio: "inherit", shell: false });
   if (result.status !== 0) {
     process.exit(result.status ?? 1);
   }

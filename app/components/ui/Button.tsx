@@ -11,15 +11,22 @@ const variantStyles = {
     "whitespace-nowrap border-b-2 border-indigo-500 px-1 py-4 text-center text-sm font-medium text-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
 };
 
+export type ButtonVariant = keyof typeof variantStyles;
+
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  type?: "button" | "submit" | "reset";
+};
+
 export default function Button({
   variant = "secondary",
   children,
   className = "",
   type = "button",
   ...rest
-}) {
+}: ButtonProps) {
   const base = "inline-block cursor-pointer";
-  const styles = variantStyles[variant] || variantStyles.secondary;
+  const styles = variantStyles[variant] ?? variantStyles.secondary;
   return (
     <button
       type={type}

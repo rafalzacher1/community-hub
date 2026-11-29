@@ -1,25 +1,22 @@
 import React from "react";
+import type { ElementType, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 
-// Shared field typography (matches radio/checkbox card labels)
 const fieldLabelClass = "block text-sm font-sans font-medium text-gray-900";
 
-// Focus/highlight matches choice cards (radio/checkbox checked): border-indigo-500 bg-indigo-50/50
 const inputBase =
   "block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-normal font-sans text-gray-900 shadow-sm transition-colors " +
   "placeholder:text-gray-500 " +
   "focus:border-indigo-500 focus:bg-indigo-50/50 focus:outline-none focus:ring-0";
 
-/**
- * Single-line text input. Use `renderMode="display"` for read-only text.
- * @param {import('react').InputHTMLAttributes<HTMLInputElement> & {
- *   label?: string;
- *   renderMode?: 'input' | 'display';
- *   emptyDisplay?: string;
- *   as?: string;
- * }} props
- */
-export function TextInput(props) {
+type TextInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label?: string;
+  renderMode?: "input" | "display";
+  emptyDisplay?: string;
+  as?: ElementType;
+};
+
+export function TextInput(props: TextInputProps) {
   const {
     label,
     id,
@@ -30,7 +27,7 @@ export function TextInput(props) {
     value,
     ...rest
   } = props;
-  const inputId = id || rest.name;
+  const inputId = id || (typeof rest.name === "string" ? rest.name : undefined);
   if (renderMode === "display") {
     const val = value;
     const hasValue = val != null && String(val).trim() !== "";
@@ -70,16 +67,14 @@ export function TextInput(props) {
   );
 }
 
-/**
- * Multi-line textarea.
- * @param {import('react').TextareaHTMLAttributes<HTMLTextAreaElement> & {
- *   label?: string;
- *   renderMode?: 'input' | 'display';
- *   emptyDisplay?: string;
- *   as?: string;
- * }} props
- */
-export function Textarea(props) {
+type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label?: string;
+  renderMode?: "input" | "display";
+  emptyDisplay?: string;
+  as?: ElementType;
+};
+
+export function Textarea(props: TextareaProps) {
   const {
     label,
     id,
@@ -91,7 +86,7 @@ export function Textarea(props) {
     value,
     ...rest
   } = props;
-  const inputId = id || rest.name;
+  const inputId = id || (typeof rest.name === "string" ? rest.name : undefined);
   if (renderMode === "display") {
     const val = value;
     const hasValue = val != null && String(val).trim() !== "";
@@ -133,15 +128,13 @@ export function Textarea(props) {
   );
 }
 
-/**
- * Time input (type="time").
- * @param {Object} props - Standard input props (id, value, onChange) plus optional label
- * @param {string} [props.label]
- * @param {'left'|'center'} [props.labelAlign='left'] - Alignment of the label
- * @param {string} [props.className]
- */
-export function TimeInput({ label, id, labelAlign = "left", className = "", ...props }) {
-  const inputId = id || props.name;
+type TimeInputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label?: string;
+  labelAlign?: "left" | "center";
+};
+
+export function TimeInput({ label, id, labelAlign = "left", className = "", ...props }: TimeInputProps) {
+  const inputId = id || (typeof props.name === "string" ? props.name : undefined);
   const labelClass =
     labelAlign === "center"
       ? `${fieldLabelClass} mb-1 text-center`
@@ -163,25 +156,22 @@ export function TimeInput({ label, id, labelAlign = "left", className = "", ...p
   );
 }
 
-/** Same focus/typography as TextInput; extra right padding + chevron for native select. */
 const selectFieldBase =
   "block w-full min-w-0 rounded-md border border-gray-300 bg-white py-2 pl-3 pr-11 text-sm font-normal font-sans text-gray-900 shadow-sm transition-colors " +
   "cursor-pointer appearance-none " +
   "focus:border-indigo-500 focus:bg-indigo-50/50 focus:outline-none focus:ring-0 " +
   "disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500";
 
-/**
- * Reusable styled `<select>` (dashboard forms, mail schedule interval, tab switcher on small screens, etc.).
- * @param {import('react').SelectHTMLAttributes<HTMLSelectElement> & {
- *   label?: string;
- *   id?: string;
- *   options?: Array<string | { value: string; label: string }>;
- *   className?: string;
- * }} props
- */
-export function Select(props) {
+type SelectOption = string | { value: string; label: string };
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label?: string;
+  options?: SelectOption[];
+};
+
+export function Select(props: SelectProps) {
   const { label, id, options = [], className = "", ...rest } = props;
-  const inputId = id || rest.name;
+  const inputId = id || (typeof rest.name === "string" ? rest.name : undefined);
   const optionList = options.map((opt) =>
     typeof opt === "string" ? { value: opt, label: opt } : opt
   );
@@ -215,10 +205,10 @@ export function Select(props) {
   );
 }
 
-// Choice rows (radio / checkbox): same scale as text inputs; checked state matches input focus (indigo border + tint)
 const choiceCardLayout =
   "flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 transition-colors";
-function choiceCardClass(checked) {
+
+function choiceCardClass(checked: boolean) {
   return [
     choiceCardLayout,
     checked
@@ -227,17 +217,18 @@ function choiceCardClass(checked) {
   ].join(" ");
 }
 
-/**
- * Card-style radio group (single selection).
- * @param {Object} props
- * @param {string} [props.label] - Legend/heading for the group
- * @param {string} [props.name]
- * @param {string} props.value - Currently selected value
- * @param {function(string): void} props.onChange - Called with selected value
- * @param {Array<{ value: string, label: string, description?: string }>} props.options
- * @param {string} [props.className]
- * @param {boolean} [props.legendVisible] - If true, show `label` above options (same style as TextInput labels)
- */
+type RadioOption = { value: string; label: string; description?: string | null };
+
+type RadioGroupProps = {
+  label?: string;
+  name?: string;
+  value: string;
+  onChange: (value: string) => void;
+  options?: (string | RadioOption)[];
+  className?: string;
+  legendVisible?: boolean;
+};
+
 export function RadioGroup({
   label,
   name,
@@ -246,7 +237,7 @@ export function RadioGroup({
   options = [],
   className = "",
   legendVisible = false,
-}) {
+}: RadioGroupProps) {
   const optionList = options.map((opt) =>
     typeof opt === "string" ? { value: opt, label: opt, description: null } : { ...opt, description: opt.description ?? null }
   );
@@ -284,20 +275,21 @@ export function RadioGroup({
   );
 }
 
-/**
- * Card-style checkbox group (multiple selection).
- * @param {Object} props
- * @param {string} [props.label] - Legend/heading for the group
- * @param {string[]} props.value - Currently selected values
- * @param {function(string[]): void} props.onChange - Called with new array of selected values when one is toggled
- * @param {Array<{ value: string, label: string }>} props.options
- * @param {string} [props.className]
- */
-export function CheckboxGroup({ label, value = [], onChange, options = [], className = "" }) {
+type CheckboxOption = { value: string; label: string };
+
+type CheckboxGroupProps = {
+  label?: string;
+  value?: string[];
+  onChange: (value: string[]) => void;
+  options?: (string | CheckboxOption)[];
+  className?: string;
+};
+
+export function CheckboxGroup({ label, value = [], onChange, options = [], className = "" }: CheckboxGroupProps) {
   const optionList = options.map((opt) =>
     typeof opt === "string" ? { value: opt, label: opt } : opt
   );
-  const toggle = (optValue) => {
+  const toggle = (optValue: string) => {
     const next = value.includes(optValue)
       ? value.filter((v) => v !== optValue)
       : [...value, optValue];

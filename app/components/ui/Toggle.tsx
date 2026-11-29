@@ -1,11 +1,18 @@
 import React from "react";
 import { Switch } from "@headlessui/react";
 
+type ToggleProps = {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label?: string;
+  showStateLabel?: boolean;
+  activeLabel?: string;
+  inactiveLabel?: string;
+  className?: string;
+};
+
 /**
  * Toggle switch (slider) component.
- * @param {{ checked: boolean, onChange: (checked: boolean) => void, label?: string, showStateLabel?: boolean, activeLabel?: string, inactiveLabel?: string, className?: string }} props
- * - showStateLabel: when true, shows "Active"/"Inactive" (or custom labels) next to the switch
- * - activeLabel / inactiveLabel: optional custom text when showStateLabel is true
  */
 export default function Toggle({
   checked,
@@ -15,7 +22,7 @@ export default function Toggle({
   activeLabel = "Active",
   inactiveLabel = "Inactive",
   className = "",
-}) {
+}: ToggleProps) {
   return (
     <div className="inline-flex items-center gap-2">
       <Switch
@@ -31,7 +38,7 @@ export default function Toggle({
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 inline-block h-5 w-5 transform rounded-full border border-gray-200 bg-white shadow ring-0 transition-transform duration-200 ease-in-out group-data-[checked]:translate-x-5"
+          className="pointer-events-none absolute left-0 inline-flex h-5 w-5 transform rounded-full border border-gray-200 bg-white shadow ring-0 transition-transform duration-200 ease-in-out group-data-[checked]:translate-x-5"
         />
       </Switch>
       {showStateLabel && (

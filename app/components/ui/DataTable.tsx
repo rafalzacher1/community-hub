@@ -7,17 +7,28 @@ const tdBase = "whitespace-nowrap py-4 text-sm";
 const tdLeft = "pl-4 pr-3 text-left sm:pl-0";
 const tdRight = "pl-3 pr-4 text-right sm:pr-0";
 
-/**
- * Reusable data table with fixed column widths and empty state.
- * @param {{ columns: Array<{ key: string, header: string, align?: 'left'|'right', width?: string }>, data: unknown[], emptyMessage?: string, getRowKey: (item: unknown) => string|number, renderRow: (item: unknown) => React.ReactNode }} props
- */
-export default function DataTable({
+export type DataTableColumn = {
+  key: string;
+  header: string;
+  align?: "left" | "right";
+  width?: string;
+};
+
+type DataTableProps<T> = {
+  columns: DataTableColumn[];
+  data: T[];
+  emptyMessage?: string;
+  getRowKey: (item: T) => string | number;
+  renderRow: (item: T) => React.ReactNode;
+};
+
+export default function DataTable<T>({
   columns,
   data,
   emptyMessage = "There is no data to display.",
   getRowKey,
   renderRow,
-}) {
+}: DataTableProps<T>) {
   const colCount = columns.length;
   const defaultWidth = `${100 / colCount}%`;
 

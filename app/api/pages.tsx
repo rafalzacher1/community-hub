@@ -1,4 +1,6 @@
 import type { Route } from "./+types/pages";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import { listPages, createPage } from "../lib/services/pages.server";
 import { jsonResponse, jsonError } from "../lib/api";
 import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
@@ -29,6 +31,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   return jsonResponse({ message: "Page created successfully", pageId: result.pageId }, 201);
 }
 
-export default function ApiPages() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

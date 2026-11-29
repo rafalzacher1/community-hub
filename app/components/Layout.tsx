@@ -5,13 +5,16 @@ import Footer from './Footer';
 import Navigation from './Navigation';
 import Loading from './Loading';
 
+type LayoutProps = {
+  children: React.ReactNode;
+  nav?: string;
+  bare?: boolean;
+};
+
 /**
  * Shared page layout: Header + (optional Navigation + children) + Footer.
- * @param {React.ReactNode} children - Main content
- * @param {string} [nav] - If set, wraps children in sidebar layout with Navigation (currentPage = nav)
- * @param {boolean} [bare] - If true, only render children (no Header/Footer), e.g. for login
  */
-export default function Layout({ children, nav, bare = false }) {
+export default function Layout({ children, nav, bare = false }: LayoutProps) {
   if (bare) {
     return <Suspense fallback={<Loading fullScreen />}>{children}</Suspense>;
   }

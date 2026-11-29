@@ -2,21 +2,31 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { CreditCardIcon, UserCircleIcon, UsersIcon } from "@heroicons/react/24/outline";
+import type { ComponentType, SVGProps } from "react";
+
+type NavItem = {
+  name: string;
+  href: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+};
 
 // Secondary navigation items
-const secondaryNavigation = [
+const secondaryNavigation: NavItem[] = [
   { name: "My Profile", href: "/dashboard/profile", icon: UserCircleIcon },
   { name: "Mail", href: "/dashboard/mail", icon: CreditCardIcon },
   { name: "Users", href: "/dashboard/users", icon: UsersIcon },
   { name: "Pages", href: "/dashboard/page", icon: CreditCardIcon },
 ];
 
-function classNames(...classes) {
+function classNames(...classes: (string | false | undefined)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
-export default function Example({ currentPage }) {
-  // Update current property dynamically based on the current page
+type NavigationProps = {
+  currentPage?: string;
+};
+
+export default function Example({ currentPage }: NavigationProps) {
   const updatedNavigation = secondaryNavigation.map(item => ({
     ...item,
     current: item.href === currentPage

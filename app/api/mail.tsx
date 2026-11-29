@@ -1,4 +1,6 @@
 import type { Route } from "./+types/mail";
+import ApiResourceRoute from "../lib/api-resource";
+import { apiRouteHeaders } from "../lib/api-route.server";
 import {
   listMail,
   createMail,
@@ -63,6 +65,6 @@ export async function action({ context, request }: Route.ActionArgs) {
   }
 }
 
-export default function ApiMail() {
-  return null;
-}
+export const headers = apiRouteHeaders;
+
+export default ApiResourceRoute;

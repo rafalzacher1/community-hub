@@ -47,6 +47,9 @@ type PageRecord = {
   status?: string | null;
 };
 
+type ApiErrorBody = { error?: string };
+type ApiMessageBody = { message?: string };
+
 /** Format date for display (e.g. "17 Mar 2025, 14:30") */
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -105,7 +108,7 @@ export function PageForm({ slug, initialPage, currentUser = null }: PageFormProp
       try {
         const response = await fetch(`/api/pages/${slug}`);
         if (!response.ok) throw new Error("Page not found");
-        const data = await response.json();
+        const data = (await response.json()) as PageRecord;
         if (!cancelled) {
           setPage(data);
           setNewSlug(data.slug);
@@ -151,10 +154,10 @@ export function PageForm({ slug, initialPage, currentUser = null }: PageFormProp
         body: JSON.stringify({ title: newTitle, slug: newSlug, content: pageContent }),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = (await response.json()) as ApiErrorBody;
         throw new Error(errorData.error || "Failed to save the page");
       }
-      const result = await response.json();
+      const result = (await response.json()) as ApiMessageBody;
       alert(result.message);
       window.location.href = `/dashboard/page/${encodeURIComponent(newSlug)}`;
     } catch (err) {

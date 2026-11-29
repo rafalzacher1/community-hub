@@ -146,6 +146,12 @@ export default function RegisterPage({ loaderData }: Route.ComponentProps) {
   );
   const customSchema = Boolean(selectedMeta?.registrationFields?.length);
 
+  const additionalRegistrationFields = useMemo(
+    () =>
+      (selectedMeta?.registrationFields ?? []).filter((field) => !BASE_REGISTRATION_KEYS.has(field.key)),
+    [selectedMeta]
+  );
+
   useEffect(() => {
     setDynamicValues({});
   }, [formData.membership]);

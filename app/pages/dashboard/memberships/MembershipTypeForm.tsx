@@ -1,10 +1,32 @@
 import React, { useState } from "react";
+import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import Button from "../../../components/ui/Button";
 import { Select, CheckboxGroup } from "../../../components/ui/Input";
 
-/** @param {...string} classes */
-function classNames(...classes) {
+type RegistrationFieldRow = {
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  placeholder: string;
+};
+
+type MembershipOption = {
+  name: string;
+  count?: number;
+  registrationFields?: unknown[];
+};
+
+type ApiErrorBody = { error?: string };
+
+type MembershipTypeFormProps = {
+  mode?: "create" | "edit";
+  membershipOptions?: MembershipOption[];
+  onSaved?: () => void | Promise<void>;
+};
+
+function classNames(...classes: (string | false | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
@@ -42,7 +64,7 @@ const PRESET_FIELD_KEYS = [
   "comments",
 ];
 
-function emptyRegistrationRow() {
+function emptyRegistrationRow(): RegistrationFieldRow {
   return {
     key: "",
     label: "",
@@ -52,11 +74,10 @@ function emptyRegistrationRow() {
   };
 }
 
-/** @param {unknown[]} [rows] */
-function normalizeRegistrationRows(rows) {
+function normalizeRegistrationRows(rows?: unknown[]): RegistrationFieldRow[] {
   return (rows || [])
     .map((r) => {
-      const o = r && typeof r === "object" ? /** @type {Record<string, unknown>} */ (r) : {};
+      const o = r && typeof r === "object" ? (r as Record<string, unknown>) : {};
       return {
         key: typeof o.key === "string" ? o.key.trim() : "",
         label: typeof o.label === "string" ? o.label.trim() : "",
@@ -76,11 +97,7 @@ const PERMISSION_OPTIONS = [
   { value: "navigation", label: "Manage navigation" },
 ];
 
-/**
- * Title-case each whitespace-separated word (display only; keep raw value for API).
- * @param {string} raw
- */
-function formatMembershipTypeLabel(raw) {
+function formatMembershipTypeLabel(raw: string) {
   if (!raw || typeof raw !== "string") return "";
   return raw
     .trim()
@@ -90,13 +107,7 @@ function formatMembershipTypeLabel(raw) {
     .join(" ");
 }
 
-/**
- * @param {object} props
- * @param {"create" | "edit"} [props.mode]
- * @param {{ name: string; count?: number; registrationFields?: object[] }[]} [props.membershipOptions]
- * @param {() => void | Promise<void>} [props.onSaved]
- */
-export default function MembershipTypeForm({ mode = "create", membershipOptions = [], onSaved }) {
+export default function MembershipTypeForm({ mode = "create", membershipOptions = [], onSaved }: MembershipTypeFormProps) {
   const navigate = useNavigate();
   const isEdit = mode === "edit";
   const [currentTab, setCurrentTab] = useState("details");
@@ -104,11 +115,10 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
   const [selectedFromList, setSelectedFromList] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [selectedPermissions, setSelectedPermissions] = useState(
-    /** @type {string[]} */
-    ([]),
-  );
-  const [registrationFieldRows, setRegistrationFieldRows] = useState(() => [emptyRegistrationRow()]);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  const [registrationFieldRows, setRegistrationFieldRows] = useState<RegistrationFieldRow[]>(() => [
+    emptyRegistrationRow(),
+  ]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -122,8 +132,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     setFormError("");
   };
 
-  /** @param {string} value */
-  const handleMembershipSelect = (value) => {
+  const handleMembershipSelect = (value: string) => {
     setFormError("");
     if (!value) {
       resetForm();
@@ -138,7 +147,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     if (Array.isArray(defs) && defs.length > 0) {
       setRegistrationFieldRows(
         defs.map((d) => {
-          const o = d && typeof d === "object" ? /** @type {Record<string, unknown>} */ (d) : {};
+          const o = d && typeof d === "object" ? (d as Record<string, unknown>) : {};
           return {
             key: typeof o.key === "string" ? o.key : "",
             label: typeof o.label === "string" ? o.label : "",
@@ -158,9 +167,8 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
     navigate("/dashboard/users");
   };
 
-  /** @param {import('react').SyntheticEvent | undefined} [e] */
-  const handleSave = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+  const handleSave = async (e?: FormEvent) => {
+    if (e?.preventDefault) e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
     if (isEdit && !selectedFromList) return;
@@ -178,7 +186,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
               newName: trimmed,
             }),
           });
-          const data = await res.json().catch(() => ({}));
+          const data = (await res.json().catch(() => ({}))) as ApiErrorBody;
           if (!res.ok) {
             setFormError(data.error || "Failed to rename membership type");
             return;
@@ -195,7 +203,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
             registrationFields: fieldsPayload,
           }),
         });
-        const dataFields = await resFields.json().catch(() => ({}));
+        const dataFields = (await resFields.json().catch(() => ({}))) as ApiErrorBody;
         if (!resFields.ok) {
           setFormError(dataFields.error || "Failed to save registration fields");
           return;
@@ -226,7 +234,7 @@ export default function MembershipTypeForm({ mode = "create", membershipOptions 
           registrationFields: fieldsPayload.length > 0 ? fieldsPayload : undefined,
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as ApiErrorBody;
       if (!res.ok) {
         setFormError(data.error || "Failed to create membership type");
         return;

@@ -1,0 +1,27 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("public pages smoke", () => {
+  test("home page loads", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /frequently asked questions/i })).toBeVisible();
+  });
+
+  test("login page loads", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: /sign in/i })).toBeVisible();
+  });
+
+  test("register page loads", async ({ page }) => {
+    await page.goto("/register");
+    await expect(page.getByRole("heading", { name: /join the community/i })).toBeVisible();
+  });
+
+  test("anonymous API users endpoint returns 401 JSON", async ({ request }) => {
+    const res = await request.get("/api/users.data", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(401);
+    const text = await res.text();
+    expect(text).not.toMatch(/\$2[ab]\$/);
+  });
+});

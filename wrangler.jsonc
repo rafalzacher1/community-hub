@@ -30,6 +30,12 @@
 			"preview_id": "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "ASSETS",
+			"bucket_name": "community-hub-assets"
+		}
+	],
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
