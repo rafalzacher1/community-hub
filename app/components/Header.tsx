@@ -128,7 +128,7 @@ const navigation = {
           "items": [
             {
               "name": "Orbit of Events",
-              "href": "/hub/events"
+              "href": "/events"
             },
             {
               "name": "NSSC",

@@ -14,7 +14,7 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `groups` | id, name, slug, kind, description, visibility, join_policy, parent_group_id, forum_enabled, archived_at, created_at, updated_at |
 | `group_members` | id, group_id, member_id, role, status, joined_at, created_at, updated_at |
 | `group_type_rules` | id, group_id, membership_type_id, created_at |
-| `events` | id, slug, title, description, starts_at, ends_at, timezone, location, online_url, capacity, waitlist_enabled, visibility (+8 more) |
+| `events` | id, slug, title, description, starts_at, ends_at, timezone, location, online_url, capacity, waitlist_enabled, visibility (+9 more) |
 | `event_access` | id, event_id, membership_type_id, created_at |
 | `ticket_types` | id, event_id, name, capacity, member_only, price_minor, currency, created_at, updated_at |
 | `event_registrations` | id, event_id, member_id, guest_name, guest_email, ticket_type_id, status, waitlist_position, checkin_token, registered_at, checked_in_at, checked_in_by (+2 more) |

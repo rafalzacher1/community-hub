@@ -7,7 +7,6 @@ export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
 	"pages/home.tsx",
 	"pages/about.tsx",
 	"pages/templates/forum.tsx",
-	"pages/templates/events.tsx",
 	"pages/templates/hub.tsx",
 	"pages/team.tsx",
 	"pages/404.tsx",
@@ -16,6 +15,9 @@ export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
 	"pages/application-pending.tsx",
 	"pages/groups/route.tsx",
 	"pages/groups/$slug.tsx",
+	"pages/events/route.tsx",
+	"pages/events/calendar.tsx",
+	"pages/events/$slug.tsx",
 	"pages/reset-password.tsx",
 	"pages/reset-password/confirm.tsx",
 ]);

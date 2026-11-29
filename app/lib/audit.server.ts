@@ -33,6 +33,11 @@ export const AuditAction = {
   GROUP_MEMBER_INVITE_ACCEPTED: "group.member_invite_accepted",
   GROUP_MEMBER_ROLE_CHANGED: "group.member_role_changed",
   GROUP_MEMBER_REMOVED: "group.member_removed",
+  EVENT_CREATED: "event.created",
+  EVENT_UPDATED: "event.updated",
+  EVENT_PUBLISHED: "event.published",
+  EVENT_CANCELLED: "event.cancelled",
+  EVENT_ARCHIVED: "event.archived",
   GROUP_MEMBER_BULK_ADDED: "group.member_bulk_added",
 } as const;
 
