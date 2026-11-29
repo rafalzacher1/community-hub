@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useParams } from "react-router";
 import type { Route } from "./+types/$slug";
-import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { requireCanDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { listMail } from "../../../lib/services/mail.server";
 import MailCreateForm from "./MailCreateForm";
 
@@ -10,7 +10,7 @@ export function meta() {
 }
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdminDashboard(request, context as DbSessionContext);
+  await requireCanDashboard(request, context as DbSessionContext, "create_campaign");
   await listMail(context.cloudflare?.env?.DB);
   return {};
 }

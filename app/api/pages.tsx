@@ -5,10 +5,10 @@ import { listPages, createPage } from "../lib/services/pages.server";
 import { getPageAuditSnapshot } from "../lib/db.server";
 import { jsonResponse, jsonError } from "../lib/api";
 import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
-import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
+import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdmin(request, context as DbSessionContext);
+  await requireCanSession(request, context as DbSessionContext, "site_admin_operations");
   const pages = await listPages(context.cloudflare.env.DB);
   return jsonResponse(pages);
 }
@@ -17,7 +17,11 @@ export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
   const csrf = assertCsrf(request);
   if (csrf) return csrf;
-  const actor = await requireAdmin(request, context as DbSessionContext);
+  const { dbUser: actor } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "site_admin_operations",
+  );
   const env = readAuditEnv(context.cloudflare.env);
   let body: { title?: string; slug?: string; content?: string };
   try {

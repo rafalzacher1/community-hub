@@ -4,6 +4,7 @@ import type { Route } from "./+types/register";
 import type { MembershipWithRegistrationFields } from "../lib/db.server";
 import type { RegistrationFieldDef } from "../lib/membership-registration-fields";
 import { getMembershipsWithRegistrationFields } from "../lib/db.server";
+import { allowPublicContent } from "../lib/auth.server";
 import { siteConfig } from "../config/site";
 
 const inputClass =
@@ -28,6 +29,7 @@ export function meta() {
 }
 
 export async function loader({ context }: Route.LoaderArgs) {
+  allowPublicContent("auth_account_recovery");
   const db = context.cloudflare?.env?.DB;
   const memberships: MembershipWithRegistrationFields[] = db ? await getMembershipsWithRegistrationFields(db) : [];
   return { memberships };

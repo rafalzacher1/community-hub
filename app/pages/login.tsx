@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, redirect } from "react-router";
 import type { Route } from "./+types/login";
+import { allowPublicContent } from "../lib/auth.server";
 import { getSession } from "../lib/session.server";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
+  allowPublicContent("auth_account_recovery");
   const user = await getSession(request, context);
   if (user) throw redirect("/dashboard/profile");
   return {};

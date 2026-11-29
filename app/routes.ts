@@ -30,6 +30,7 @@ export default [
     route("profile", "pages/dashboard/profile.tsx"),
     route("users", "pages/dashboard/users/route.tsx"),
     route("users/:user", "pages/dashboard/users/$user.tsx"),
+    route("admins", "pages/dashboard/admins/route.tsx"),
     route("memberships", "pages/dashboard/memberships/route.tsx"),
     route("mail", "pages/dashboard/mail/route.tsx"),
     route("mail/:slug", "pages/dashboard/mail/$slug.tsx"),

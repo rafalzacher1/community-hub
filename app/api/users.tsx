@@ -10,10 +10,10 @@ import {
 } from "../lib/db.server";
 import { jsonResponse, jsonError } from "../lib/api";
 import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
-import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
+import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdmin(request, context as DbSessionContext);
+  await requireCanSession(request, context as DbSessionContext, "manage_members_crud");
   const users = await listUsers(context.cloudflare.env.DB);
   return jsonResponse(users);
 }
@@ -27,7 +27,11 @@ export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
   const csrf = assertCsrf(request);
   if (csrf) return csrf;
-  const actor = await requireAdmin(request, context as DbSessionContext);
+  const { dbUser: actor } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "manage_members_crud",
+  );
   let body: ActionBody;
   try {
     body = (await request.json()) as ActionBody;
@@ -88,8 +92,11 @@ export async function action({ context, request }: Route.ActionArgs) {
       return jsonError("Invalid siteRole", 400);
     }
     const before = await getMemberAuditSnapshot(db, userId);
-    const ok = await setMemberSiteRole(db, userId, body.siteRole);
-    if (!ok) return jsonError("Member not found", 404);
+    const roleResult = await setMemberSiteRole(db, userId, body.siteRole);
+    if (roleResult === "last_admin") {
+      return jsonError("Cannot remove the last site admin", 409);
+    }
+    if (roleResult !== "ok") return jsonError("Member not found", 404);
     const after = await getMemberAuditSnapshot(db, userId);
     await writeAuditFromRequest(
       db,

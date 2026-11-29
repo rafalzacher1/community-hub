@@ -14,10 +14,10 @@ import {
 import { validateRegistrationFieldDefs } from "../lib/membership-registration-fields";
 import { jsonResponse, jsonError } from "../lib/api";
 import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
-import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
+import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
-  await requireAdmin(request, context as DbSessionContext);
+  await requireCanSession(request, context as DbSessionContext, "manage_membership_types");
   const db = context.cloudflare?.env?.DB;
   const list = db ? await getMembershipsWithRegistrationFields(db) : [];
   return jsonResponse(list);
@@ -39,7 +39,11 @@ export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
   const csrf = assertCsrf(request);
   if (csrf) return csrf;
-  const actor = await requireAdmin(request, context as DbSessionContext);
+  const { dbUser: actor } = await requireCanSession(
+    request,
+    context as DbSessionContext,
+    "manage_membership_types",
+  );
   const env = readAuditEnv(context.cloudflare?.env);
   let body: ActionBody;
   try {

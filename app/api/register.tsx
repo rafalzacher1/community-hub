@@ -3,13 +3,20 @@ import ApiResourceRoute from "../lib/api-resource";
 import { apiRouteHeaders } from "../lib/api-route.server";
 import { registerFromBody } from "../lib/services/auth.server";
 import { jsonMessage, jsonResponse } from "../lib/api";
-import { assertCsrf, enforceRateLimit, type DbSessionContext } from "../lib/auth.server";
+import {
+  allowPublicContent,
+  assertCsrf,
+  enforceRateLimit,
+  type DbSessionContext,
+} from "../lib/auth.server";
 
 export async function loader() {
+  allowPublicContent("auth_account_recovery");
   return jsonResponse({ error: "Unauthorized" }, 401);
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
+  allowPublicContent("auth_account_recovery");
   if (request.method !== "POST") return jsonMessage("Method not allowed", 405);
 
   const csrf = assertCsrf(request);
