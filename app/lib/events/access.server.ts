@@ -48,6 +48,33 @@ export function memberMeetsEventTiers(event: EventRow, ctx: EventViewerContext):
 	return event.tierTypeIds.includes(ctx.userTierTypeId);
 }
 
+export function canViewAttendees(
+	user: PermissionUser | null,
+	event: EventRow,
+	ctx: EventViewerContext,
+): boolean {
+	if (!user) return false;
+	return can(user, "view_attendees", buildEventResource(event, ctx));
+}
+
+export function canCheckInAttendees(
+	user: PermissionUser | null,
+	event: EventRow,
+	ctx: EventViewerContext,
+): boolean {
+	if (!user) return false;
+	return can(user, "check_in_attendees", buildEventResource(event, ctx));
+}
+
+export function canExportAttendees(
+	user: PermissionUser | null,
+	event: EventRow,
+	ctx: EventViewerContext,
+): boolean {
+	if (!user) return false;
+	return can(user, "export_attendees", buildEventResource(event, ctx));
+}
+
 export function canManageEvent(
 	user: PermissionUser | null,
 	event: EventRow,

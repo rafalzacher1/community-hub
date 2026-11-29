@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import type { Route } from "./+types/route";
 import { requireCanSession, type DbSessionContext } from "../../../lib/auth.server";
 import { canCreateOrgEvent } from "../../../lib/events/access.server";
@@ -272,6 +273,14 @@ export default function DashboardEventsPage({ loaderData }: Route.ComponentProps
 								<button type="button" className="text-indigo-600" onClick={() => edit(e)}>
 									Edit
 								</button>
+								{e.status === "published" && e.slug && (
+									<Link
+										to={`/dashboard/events/${e.slug}/check-in`}
+										className="text-indigo-600"
+									>
+										Check-in
+									</Link>
+								)}
 								{e.status === "draft" && (
 									<button
 										type="button"
