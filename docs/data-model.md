@@ -9,7 +9,7 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `membership_types` | id, name, slug, description, period_months, renewal_mode, fixed_renewal_month_day, grace_days, requires_approval, is_public, price_minor, currency (+4 more) |
 | `memberships` | id, member_id, type_id, status, joined_at, current_period_start, expires_at, approved_by, approved_at, suspended_reason, ended_at, created_at (+1 more) |
 | `membership_history` | id, membership_id, from_status, to_status, reason, actor_id, at, created_at |
-| `custom_field_defs` | id, scope, key, label, type, options_json, required, visibility, membership_type_id, sort_order, archived_at, created_at (+1 more) |
+| `custom_field_defs` | id, scope, key, label, type, options_json, required, visibility, membership_type_id, context_id, sort_order, archived_at (+2 more) |
 | `custom_field_values` | id, field_id, entity_type, entity_id, value, created_at |
 | `groups` | id, name, slug, kind, description, visibility, join_policy, parent_group_id, forum_enabled, archived_at, created_at, updated_at |
 | `group_members` | id, group_id, member_id, role, status, joined_at, created_at, updated_at |

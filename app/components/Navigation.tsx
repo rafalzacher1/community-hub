@@ -19,6 +19,8 @@ type NavItem = {
 const secondaryNavigation: NavItem[] = [
   { name: "My Profile", href: "/dashboard/profile", icon: UserCircleIcon },
   { name: "My membership", href: "/dashboard/membership", icon: ShieldCheckIcon },
+  { name: "Directory", href: "/dashboard/directory", icon: UsersIcon },
+  { name: "Custom fields", href: "/dashboard/custom-fields", icon: ShieldCheckIcon },
   { name: "Mail", href: "/dashboard/mail", icon: CreditCardIcon },
   { name: "Reminder templates", href: "/dashboard/reminder-templates", icon: CreditCardIcon },
   { name: "Renewal email log", href: "/dashboard/renewal-reminder-log", icon: CreditCardIcon },
