@@ -7,6 +7,7 @@ import {
   UserCircleIcon,
 } from "@heroicons/react/20/solid";
 import type { Route } from "./+types/$slug";
+import { requireAdminDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { getPageBySlug } from "../../../lib/services/pages.server";
 import Loading from "../../../components/Loading";
 import Button from "../../../components/ui/Button";
@@ -451,7 +452,8 @@ export function meta() {
   return [{ title: "Page" }];
 }
 
-export async function loader({ context, params }: Route.LoaderArgs) {
+export async function loader({ context, request, params }: Route.LoaderArgs) {
+  await requireAdminDashboard(request, context as DbSessionContext);
   const slug = params.slug;
   if (!slug) throw redirect("/dashboard/page");
   const page = await getPageBySlug(context.cloudflare.env.DB, slug);

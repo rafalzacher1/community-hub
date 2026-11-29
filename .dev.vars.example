@@ -1,2 +1,7 @@
 # Copy to .dev.vars and fill in. Used by `wrangler dev`.
-# RESEND_API_KEY=re_xxxx   # Optional: for subscription confirmation emails
+#
+# Subscription confirmation emails (optional):
+#   wrangler secret put RESEND_API_KEY   # production
+#   echo 'RESEND_API_KEY=re_xxxx' >> .dev.vars   # local dev
+#
+RESEND_API_KEY=re_xxxx_replace_me

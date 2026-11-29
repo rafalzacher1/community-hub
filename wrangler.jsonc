@@ -8,8 +8,7 @@
 	"compatibility_date": "2025-04-04",
 	"main": "./workers/app.ts",
 	"vars": {
-		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare",
-		"RESEND_API_KEY": ""
+		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare"
 	},
 	"observability": {
 		"enabled": true
@@ -27,8 +26,8 @@
 	"kv_namespaces": [
 		{
 			"binding": "SESSION_KV",
-			"id": "d80d2a39ad344b35bbdad8fdacdc5187",
-			"preview_id": "d69d7e36683b4ed8bc480206f85e24ee"
+			"id": "REPLACE_WITH_YOUR_SESSION_KV_NAMESPACE_ID",
+			"preview_id": "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
 		}
 	],
 	/**

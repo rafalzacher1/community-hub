@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { requireAdminDashboard, type DbSessionContext } from "../lib/auth.server";
 import { listPages } from "../lib/services/pages.server";
 import Loading from "./Loading";
 
@@ -23,7 +24,14 @@ export function meta() {
   return [{ title: "Navigation" }];
 }
 
-export async function loader({ context }: { context: LoaderContext }) {
+export async function loader({
+  context,
+  request,
+}: {
+  context: LoaderContext;
+  request: Request;
+}) {
+  await requireAdminDashboard(request, context as DbSessionContext);
   const pages = await listPages(context.cloudflare?.env?.DB);
   return { pages };
 }

@@ -1,20 +1,18 @@
 import { redirect } from "react-router";
 import type { Route } from "./+types/logout";
-import {
-  deleteSession,
-  parseCookie,
-  clearSessionCookieHeader,
-} from "../lib/session.server";
+import { clearSessionCookieHeader } from "../lib/session.server";
+import { assertCsrf, clearSessionFromRequest } from "../lib/auth.server";
+import { jsonError, jsonResponse } from "../lib/api";
 
-const SESSION_COOKIE = "session_id";
+export async function loader() {
+  return jsonResponse({ error: "Unauthorized" }, 401);
+}
 
 export async function action({ context, request }: Route.ActionArgs) {
-  if (request.method !== "POST") return new Response(null, { status: 405 });
-  const cookieHeader = request.headers.get("Cookie");
-  const sessionId = parseCookie(cookieHeader ?? null)[SESSION_COOKIE];
-  if (sessionId) {
-    await deleteSession(context, sessionId);
-  }
+  if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  await clearSessionFromRequest(request, context);
   throw redirect("/", {
     headers: {
       "Set-Cookie": clearSessionCookieHeader(),

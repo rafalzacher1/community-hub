@@ -2,8 +2,10 @@ import type { Route } from "./+types/users";
 import { listUsers } from "../lib/services/users.server";
 import { setUserStatus } from "../lib/db.server";
 import { jsonResponse, jsonError } from "../lib/api";
+import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
+  await requireAdmin(request, context as DbSessionContext);
   const users = await listUsers(context.cloudflare.env.DB);
   return jsonResponse(users);
 }
@@ -12,6 +14,9 @@ type ActionBody = { action: "suspend" | "unsuspend"; id: number };
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  await requireAdmin(request, context as DbSessionContext);
   let body: ActionBody;
   try {
     body = (await request.json()) as ActionBody;

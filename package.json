@@ -10,7 +10,9 @@
 		"postinstall": "npm run cf-typegen",
 		"preview": "npm run build && vite preview",
 		"typecheck": "npm run cf-typegen && react-router typegen && tsc -b",
-		"db:bundle-schema": "bash scripts/bundle-schema.sh"
+		"db:bundle-schema": "bash scripts/bundle-schema.sh",
+		"test": "vitest run",
+		"test:watch": "vitest"
 	},
 	"dependencies": {
 		"@headlessui/react": "^2.2.9",
@@ -39,6 +41,7 @@
 		"typescript": "^5.9.2",
 		"vite": "^7.1.7",
 		"vite-tsconfig-paths": "^5.1.4",
+		"vitest": "^3.2.4",
 		"wrangler": "^4.74.0"
 	}
 }

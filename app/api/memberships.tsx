@@ -8,8 +8,10 @@ import {
 } from "../lib/db.server";
 import { validateRegistrationFieldDefs } from "../lib/membership-registration-fields";
 import { jsonResponse, jsonError } from "../lib/api";
+import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
+  await requireAdmin(request, context as DbSessionContext);
   const db = context.cloudflare?.env?.DB;
   const list = db ? await getMembershipsWithRegistrationFields(db) : [];
   return jsonResponse(list);
@@ -29,6 +31,9 @@ type ActionBody =
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  await requireAdmin(request, context as DbSessionContext);
   let body: ActionBody;
   try {
     body = (await request.json()) as ActionBody;

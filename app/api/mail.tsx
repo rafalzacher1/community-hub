@@ -7,14 +7,19 @@ import {
   type CreateMailPayload,
 } from "../lib/services/mail.server";
 import { jsonResponse, jsonError } from "../lib/api";
+import { assertCsrf, requireAdmin, type DbSessionContext } from "../lib/auth.server";
 
-export async function loader({ context }: Route.LoaderArgs) {
+export async function loader({ context, request }: Route.LoaderArgs) {
+  await requireAdmin(request, context as DbSessionContext);
   const mail = await listMail(context.cloudflare.env.DB);
   return jsonResponse(mail);
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
+  const csrf = assertCsrf(request);
+  if (csrf) return csrf;
+  await requireAdmin(request, context as DbSessionContext);
   type ActionBody =
     | CreateMailPayload
     | { action: "disable"; id: number }
