@@ -20,6 +20,8 @@ const secondaryNavigation: NavItem[] = [
   { name: "My Profile", href: "/dashboard/profile", icon: UserCircleIcon },
   { name: "My membership", href: "/dashboard/membership", icon: ShieldCheckIcon },
   { name: "My groups", href: "/dashboard/my-groups", icon: UsersIcon },
+  { name: "Upcoming events", href: "/dashboard/upcoming-events", icon: CreditCardIcon },
+  { name: "Manage events", href: "/dashboard/events", icon: CreditCardIcon },
   { name: "Groups (admin)", href: "/dashboard/groups", icon: UsersIcon },
   { name: "Directory", href: "/dashboard/directory", icon: UsersIcon },
   { name: "Custom fields", href: "/dashboard/custom-fields", icon: ShieldCheckIcon },
