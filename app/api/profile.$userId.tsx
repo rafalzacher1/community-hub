@@ -2,7 +2,8 @@ import type { Route } from "./+types/profile.$userId";
 import ApiResourceRoute from "../lib/api-resource";
 import { apiRouteHeaders } from "../lib/api-route.server";
 import type { UpdateUserRow } from "../lib/db.server";
-import { updateUser } from "../lib/db.server";
+import { getMemberAuditSnapshot, updateUser } from "../lib/db.server";
+import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
 import { stringifyProfileExtra } from "../lib/membership-registration-fields";
 import { getSafeUserById } from "../lib/services/users.server";
 import { jsonResponse, jsonError } from "../lib/api";
@@ -58,6 +59,8 @@ export async function action({ context, request, params }: Route.ActionArgs) {
     return jsonError("Invalid JSON", 400);
   }
   const db = context.cloudflare.env.DB;
+  const adminEdit = sessionUser.id !== id && isAdmin(sessionUser);
+  const before = adminEdit ? await getMemberAuditSnapshot(db, id) : null;
   const patch: UpdateUserRow = {
     firstName: body.firstName,
     lastName: body.lastName,
@@ -79,6 +82,22 @@ export async function action({ context, request, params }: Route.ActionArgs) {
       ex && typeof ex === "object" ? stringifyProfileExtra(ex as Record<string, string>) : "{}";
   }
   await updateUser(db, id, patch);
+  if (adminEdit) {
+    const after = await getMemberAuditSnapshot(db, id);
+    await writeAuditFromRequest(
+      db,
+      request,
+      {
+        actorId: sessionUser.id,
+        action: AuditAction.MEMBER_PROFILE_UPDATED,
+        entityType: "member",
+        entityId: id,
+        before,
+        after,
+      },
+      readAuditEnv(context.cloudflare.env)
+    );
+  }
   return jsonResponse({ message: "Profile updated" });
 }
 

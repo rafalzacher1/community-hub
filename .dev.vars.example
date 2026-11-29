@@ -5,3 +5,6 @@
 #   echo 'RESEND_API_KEY=re_xxxx' >> .dev.vars   # local dev
 #
 RESEND_API_KEY=re_xxxx_replace_me
+
+# Salt for audit_log.ip_hash (required in production: wrangler secret put AUDIT_IP_HASH_SECRET)
+AUDIT_IP_HASH_SECRET=local-dev-change-me
