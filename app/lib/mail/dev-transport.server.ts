@@ -8,16 +8,17 @@ export const devMailTransport: MailTransport = {
 			`[mail:dev] to=${message.to} subject=${message.subject} category=${message.category ?? "general"}\n${preview}`,
 		);
 		try {
-			await db
+			const res = await db
 				.prepare(
 					`INSERT INTO email_send_log (to_email, subject, body_preview, category) VALUES (?, ?, ?, ?)`,
 				)
 				.bind(message.to, message.subject, preview, message.category ?? null)
 				.run();
+			const logId = res.meta?.last_row_id;
+			return { ok: true, logId: typeof logId === "number" ? logId : undefined };
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : String(err);
 			return { ok: false, error: msg };
 		}
-		return { ok: true };
 	},
 };

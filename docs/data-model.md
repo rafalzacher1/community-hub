@@ -39,6 +39,9 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `pages` | id, slug, title, content, status, visibility, published_at, created_at, updated_at |
 | `navigation` | id, selected_links, created_at, updated_at |
 | `schema_migrations` | name, applied_at |
+| `auth_tokens` | id, member_id, kind, token_hash, metadata_json, expires_at, used_at, created_at |
+| `email_send_log` | id, to_email, subject, body_preview, category, created_at |
+| `membership_reminder_sends` | id, membership_id, rule_key, period_key, sent_at, email_log_id |
 
 ## Source fragments
 
@@ -46,3 +49,4 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 - `schema/tables/02_groups_events.sql`
 - `schema/tables/03_forum_comms.sql`
 - `schema/tables/04_admin_pages.sql`
+- `schema/tables/05_m5_signup_email_reminders.sql`

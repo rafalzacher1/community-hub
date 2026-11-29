@@ -6,7 +6,9 @@ export type OutboundEmail = {
 	category?: string;
 };
 
-export type MailSendResult = { ok: true } | { ok: false; error: string };
+export type MailSendResult =
+	| { ok: true; logId?: number }
+	| { ok: false; error: string };
 
 export interface MailTransport {
 	send(db: D1Database, message: OutboundEmail): Promise<MailSendResult>;
