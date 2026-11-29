@@ -1,12 +1,12 @@
 import { redirect, Outlet, type LoaderFunctionArgs } from "react-router";
-import { requireCanDashboard, toSafeUser, type DbSessionContext } from "../lib/auth.server";
+import { requireMembersAreaDashboard, toSafeUser, type DbSessionContext } from "../lib/auth.server";
 
 /**
  * Parent route for /dashboard/*: session check, redirect /dashboard → /dashboard/profile,
  * and outlet for child routes (profile, mail, users, etc.).
  */
 export async function loader({ context, request }: LoaderFunctionArgs) {
-  const { dbUser: user } = await requireCanDashboard(
+  const { dbUser: user } = await requireMembersAreaDashboard(
     request,
     context as DbSessionContext,
     "view_own_profile",

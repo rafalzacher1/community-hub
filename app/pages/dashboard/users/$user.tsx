@@ -1,7 +1,7 @@
 import { useEffect, Suspense, lazy } from "react";
 import { useParams } from "react-router";
 import type { Route } from "./+types/$user";
-import { requireCanDashboard, type DbSessionContext } from "../../../lib/auth.server";
+import { requireMembersAreaDashboard, type DbSessionContext } from "../../../lib/auth.server";
 import { getSafeUserById } from "../../../lib/services/users.server";
 import Loading from "../../../components/Loading";
 
@@ -12,7 +12,7 @@ export function meta() {
 }
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
-  await requireCanDashboard(request, context as DbSessionContext, "manage_members_crud");
+  await requireMembersAreaDashboard(request, context as DbSessionContext, "manage_members_crud");
   const userParam = params.user;
   if (!userParam) return { user: null };
   const id = parseInt(userParam, 10);

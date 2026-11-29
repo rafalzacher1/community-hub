@@ -10,6 +10,7 @@ export {
 	requireCanAdminDashboard,
 	requireCanDashboard,
 	requireCanSession,
+	requireMembersAreaDashboard,
 	routeUsesCanGuard,
 	type CanSessionResult,
 	type DbSessionContext,

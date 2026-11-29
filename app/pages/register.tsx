@@ -5,6 +5,7 @@ import type { MembershipWithRegistrationFields } from "../lib/db.server";
 import type { RegistrationFieldDef } from "../lib/membership-registration-fields";
 import { getMembershipsWithRegistrationFields } from "../lib/db.server";
 import { allowPublicContent } from "../lib/auth.server";
+import { listPublicMembershipTypes } from "../lib/membership/signup.server";
 import { siteConfig } from "../config/site";
 
 const inputClass =
@@ -28,10 +29,27 @@ export function meta() {
   return [{ title: siteConfig.registration.title }];
 }
 
+export type PublicMembershipOption = MembershipWithRegistrationFields & {
+  typeId: number;
+  requiresApproval: boolean;
+};
+
 export async function loader({ context }: Route.LoaderArgs) {
   allowPublicContent("auth_account_recovery");
   const db = context.cloudflare?.env?.DB;
-  const memberships: MembershipWithRegistrationFields[] = db ? await getMembershipsWithRegistrationFields(db) : [];
+  if (!db) return { memberships: [] as PublicMembershipOption[] };
+  const publicTypes = await listPublicMembershipTypes(db);
+  const all = await getMembershipsWithRegistrationFields(db);
+  const memberships: PublicMembershipOption[] = publicTypes.map((t) => {
+    const meta = all.find((m) => m.name === t.name);
+    return {
+      name: t.name,
+      count: meta?.count ?? 0,
+      typeId: t.id,
+      requiresApproval: t.requiresApproval,
+      registrationFields: meta?.registrationFields ?? [],
+    };
+  });
   return { memberships };
 }
 
@@ -99,7 +117,8 @@ function DynamicFieldInput({
 
 export default function RegisterPage({ loaderData }: Route.ComponentProps) {
   const memberships = useMemo(
-    () => (Array.isArray(loaderData?.memberships) ? loaderData.memberships : []) as MembershipWithRegistrationFields[],
+    () =>
+      (Array.isArray(loaderData?.memberships) ? loaderData.memberships : []) as PublicMembershipOption[],
     [loaderData?.memberships],
   );
 
@@ -142,9 +161,11 @@ export default function RegisterPage({ loaderData }: Route.ComponentProps) {
     e.preventDefault();
     setError("");
     setMessage("");
-    const payload: Record<string, string> = {
+    const selected = memberships.find((m) => m.name === formData.membership);
+    const payload: Record<string, string | number> = {
       ...formData,
       ...dynamicValues,
+      membershipTypeId: selected?.typeId ?? 0,
     };
     try {
       const response = await fetch("/api/register", {
@@ -157,10 +178,7 @@ export default function RegisterPage({ loaderData }: Route.ComponentProps) {
         setError(data.message ?? "Registration failed");
         return;
       }
-      setMessage(data.message ?? "Registered. Redirecting…");
-      setTimeout(() => {
-        window.location.href = "/login";
-      }, 1000);
+      setMessage(data.message ?? "Check your email for a verification link.");
     } catch {
       setError("An error occurred. Please try again.");
     }

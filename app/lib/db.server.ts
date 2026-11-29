@@ -240,6 +240,66 @@ export type CreateUserRow = {
   comments?: string | null;
 };
 
+export async function getMemberIdByEmail(
+  db: D1Database,
+  email: string,
+): Promise<number | null> {
+  const row = await db
+    .prepare(`SELECT id FROM members WHERE email = ? AND deleted_at IS NULL`)
+    .bind(email)
+    .first<{ id: number }>();
+  return row ? Number(row.id) : null;
+}
+
+export async function updateMemberPasswordHash(
+  db: D1Database,
+  memberId: number,
+  passwordHash: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db
+    .prepare(`UPDATE members SET password_hash = ?, updated_at = ? WHERE id = ?`)
+    .bind(passwordHash, now, memberId)
+    .run();
+}
+
+/** Signup (M5): member row without membership until email is verified. */
+export async function createUnverifiedMember(
+  db: D1Database,
+  row: CreateUserRow,
+): Promise<{ memberId: number }> {
+  const now = new Date().toISOString();
+  const stmt = db.prepare(
+    `INSERT INTO members (email, password_hash, first_name, last_name, bio, photo_key, site_role, account_status, email_verified_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'member', 'active', NULL, ?, ?)`
+  );
+  const ins = await stmt
+    .bind(
+      row.email ?? "",
+      row.password ?? "",
+      row.firstName ?? null,
+      row.lastName ?? null,
+      row.about ?? null,
+      row.photo ?? null,
+      now,
+      now,
+    )
+    .run();
+  const memberId = ins.meta.last_row_id != null ? Number(ins.meta.last_row_id) : 0;
+  if (memberId > 0 && row.profileExtraJson) {
+    let extra: Record<string, string> = {};
+    try {
+      extra = JSON.parse(row.profileExtraJson) as Record<string, string>;
+    } catch {
+      extra = {};
+    }
+    if (Object.keys(extra).length > 0) {
+      await upsertMemberCustomValues(db, memberId, row.membershipId ?? null, extra);
+    }
+  }
+  return { memberId };
+}
+
 export async function createUser(db: D1Database, row: CreateUserRow): Promise<{ lastInsertRowid: string }> {
   const now = new Date().toISOString();
   const stmt = db.prepare(
