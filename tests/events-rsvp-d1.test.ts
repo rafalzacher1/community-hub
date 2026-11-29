@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getPlatformProxy } from "wrangler";
+import { checkInByToken } from "../app/lib/events/checkin.server";
 import { memberRsvp, cancelMemberRsvp } from "../app/lib/events/rsvp.server";
 import type { EventRow } from "../app/lib/events/types";
 
@@ -103,5 +104,37 @@ describe("RSVP on local D1 (wrangler)", () => {
 			.bind(eventId)
 			.first<{ status: string }>();
 		expect(row?.status).toBe("going");
+	});
+
+	it("token check-in does not double-check", async () => {
+		const slug2 = `rsvp-chk-${Date.now()}`;
+		const ins = await db
+			.prepare(
+				`INSERT INTO events (slug, title, starts_at, capacity, visibility, status)
+         VALUES (?, 'D1 chk', '2027-06-01T12:00:00Z', 10, 'public', 'published')`,
+			)
+			.bind(slug2)
+			.run();
+		const eid = Number(ins.meta.last_row_id);
+		const ev: EventRow = {
+			...eventRow(),
+			id: eid,
+			slug: slug2,
+		};
+		const rsvp = await memberRsvp(db, ev, 901, null);
+		expect(rsvp.ok).toBe(true);
+		const reg = await db
+			.prepare(
+				`SELECT checkin_token FROM event_registrations WHERE event_id = ? AND member_id = 901`,
+			)
+			.bind(eid)
+			.first<{ checkin_token: string }>();
+		const token = String(reg?.checkin_token ?? "");
+		const first = await checkInByToken(db, eid, token, 901);
+		expect(first.ok).toBe(true);
+		const second = await checkInByToken(db, eid, token, 901);
+		expect(second.ok).toBe(false);
+		await db.prepare(`DELETE FROM event_registrations WHERE event_id = ?`).bind(eid).run();
+		await db.prepare(`DELETE FROM events WHERE id = ?`).bind(eid).run();
 	});
 });

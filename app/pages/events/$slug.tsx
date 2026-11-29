@@ -220,9 +220,22 @@ export default function EventDetailPage({ loaderData }: Route.ComponentProps) {
 				)}
 			</section>
 
+			<p className="mt-8 text-sm">
+				<a
+					href={`/api/events/${slug}/ics`}
+					className="text-indigo-600"
+					download={`${slug}.ics`}
+				>
+					Download calendar (.ics)
+				</a>
+			</p>
 			{canManage && (
-				<p className="mt-8 text-sm text-gray-500">
-					Editors can manage this event from the dashboard.
+				<p className="mt-2 text-sm text-gray-500">
+					Editors can manage this event from the{" "}
+					<a href="/dashboard/events" className="text-indigo-600">
+						dashboard
+					</a>
+					.
 				</p>
 			)}
 		</main>

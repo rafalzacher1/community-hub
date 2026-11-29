@@ -104,9 +104,17 @@ export function applyEventRsvpTestSchema(sqlite: DatabaseSync): void {
       waitlist_position INTEGER,
       checkin_token TEXT,
       registered_at TEXT,
+      checked_in_at TEXT,
+      checked_in_by INTEGER,
       created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
       updated_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
       UNIQUE (event_id, member_id)
+    );
+    CREATE TABLE calendar_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      member_id INTEGER NOT NULL UNIQUE,
+      token TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
     );
     CREATE TABLE email_templates (
       key TEXT PRIMARY KEY,

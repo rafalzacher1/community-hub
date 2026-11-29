@@ -24,4 +24,9 @@ test.describe("public pages smoke", () => {
     const text = await res.text();
     expect(text).not.toMatch(/\$2[ab]\$/);
   });
+
+  test("unknown personal calendar feed returns 404", async ({ request }) => {
+    const res = await request.get("/api/calendar/not-a-real-token/ics");
+    expect(res.status()).toBe(404);
+  });
 });
