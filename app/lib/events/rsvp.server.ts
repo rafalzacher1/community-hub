@@ -8,6 +8,13 @@ import {
 } from "./access.server";
 import type { EventRegistrationRow, EventRow, RegistrationStatus } from "./types";
 import { getTicketTypeById, ticketTypeEligible } from "./tickets.server";
+import {
+	buildPromoteWaitlistStatement,
+	guestRegisterBatch,
+	memberRegisterBatch,
+	promotedRegistrationIdFromBatch,
+	sqlWaitlistPositionSubquery,
+} from "./rsvp-capacity.server";
 
 export type RsvpResult =
 	| { ok: true; registration: EventRegistrationRow; promoted?: boolean }
@@ -102,36 +109,6 @@ export async function getMemberRegistration(
 	return row ? mapReg(row) : null;
 }
 
-async function nextWaitlistPosition(
-	db: D1Database,
-	eventId: number,
-): Promise<number> {
-	const row = await db
-		.prepare(
-			`SELECT COALESCE(MAX(waitlist_position), 0) AS m FROM event_registrations
-       WHERE event_id = ? AND status = 'waitlisted'`,
-		)
-		.bind(eventId)
-		.first<{ m: number }>();
-	return Number(row?.m ?? 0) + 1;
-}
-
-async function decideSlotInTx(
-	db: D1Database,
-	event: EventRow,
-): Promise<"going" | "waitlisted"> {
-	const row = await db
-		.prepare(
-			`SELECT COUNT(*) AS c FROM event_registrations WHERE event_id = ? AND status = 'going'`,
-		)
-		.bind(event.id)
-		.first<{ c: number }>();
-	const going = Number(row?.c ?? 0);
-	if (event.capacity == null || going < event.capacity) return "going";
-	if (!event.waitlistEnabled) throw new Error("EVENT_FULL");
-	return "waitlisted";
-}
-
 export async function memberRsvp(
 	db: D1Database,
 	event: EventRow,
@@ -151,82 +128,12 @@ export async function memberRsvp(
 		if (!gate.ok) return { ok: false, error: gate.message, code: gate.code };
 	}
 
-	await db.prepare("BEGIN IMMEDIATE").run();
-	try {
-		const existing = await db
-			.prepare(
-				`SELECT id, status FROM event_registrations WHERE event_id = ? AND member_id = ? AND status != 'cancelled'`,
-			)
-			.bind(event.id, memberId)
-			.first<{ id: number; status: string }>();
-		if (
-			existing &&
-			(existing.status === "going" || existing.status === "waitlisted")
-		) {
-			await db.prepare("ROLLBACK").run();
-			return { ok: false, error: "Already registered.", code: "already" };
-		}
-
-		let slot: "going" | "waitlisted";
-		try {
-			slot = await decideSlotInTx(db, event);
-		} catch (e) {
-			await db.prepare("ROLLBACK").run();
-			if (e instanceof Error && e.message === "EVENT_FULL") {
-				return { ok: false, error: "Event is full.", code: "full" };
-			}
-			throw e;
-		}
-
-		const now = utcIso(new Date());
-		const waitlistPosition =
-			slot === "waitlisted" ? await nextWaitlistPosition(db, event.id) : null;
-		const token = crypto.randomUUID();
-
-		if (existing) {
-			await db
-				.prepare(
-					`UPDATE event_registrations SET status = ?, ticket_type_id = ?, waitlist_position = ?,
-           registered_at = ?, checkin_token = ?, updated_at = ? WHERE id = ?`,
-				)
-				.bind(
-					slot,
-					ticketTypeId,
-					waitlistPosition,
-					slot === "going" ? now : null,
-					token,
-					now,
-					existing.id,
-				)
-				.run();
-		} else {
-			await db
-				.prepare(
-					`INSERT INTO event_registrations
-         (event_id, member_id, ticket_type_id, status, waitlist_position, checkin_token, registered_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				)
-				.bind(
-					event.id,
-					memberId,
-					ticketTypeId,
-					slot,
-					waitlistPosition,
-					token,
-					slot === "going" ? now : null,
-					now,
-					now,
-				)
-				.run();
-		}
-		await db.prepare("COMMIT").run();
-	} catch (e) {
-		try {
-			await db.prepare("ROLLBACK").run();
-		} catch {
-			/* ignore */
-		}
-		throw e;
+	const outcome = await memberRegisterBatch(db, event, memberId, ticketTypeId);
+	if (outcome.kind === "already") {
+		return { ok: false, error: "Already registered.", code: "already" };
+	}
+	if (outcome.kind === "full") {
+		return { ok: false, error: "Event is full.", code: "full" };
 	}
 	const reg = await getMemberRegistration(db, event.id, memberId);
 	if (!reg) return { ok: false, error: "Failed to register." };
@@ -255,53 +162,17 @@ export async function guestRsvp(
 		.first();
 	if (dup) return { ok: false, error: "Already registered with this email.", code: "already" };
 
-	await db.prepare("BEGIN IMMEDIATE").run();
-	let regId = 0;
-	let token = "";
-	try {
-		let slot: "going" | "waitlisted";
-		try {
-			slot = await decideSlotInTx(db, event);
-		} catch (e) {
-			await db.prepare("ROLLBACK").run();
-			if (e instanceof Error && e.message === "EVENT_FULL") {
-				return { ok: false, error: "Event is full.", code: "full" };
-			}
-			throw e;
-		}
-		const now = utcIso(new Date());
-		token = crypto.randomUUID();
-		const waitlistPosition =
-			slot === "waitlisted" ? await nextWaitlistPosition(db, event.id) : null;
-		const ins = await db
-			.prepare(
-				`INSERT INTO event_registrations
-         (event_id, guest_email, guest_name, ticket_type_id, status, waitlist_position, checkin_token, registered_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			)
-			.bind(
-				event.id,
-				email,
-				guestName?.trim() ?? null,
-				ticketTypeId,
-				slot,
-				waitlistPosition,
-				token,
-				slot === "going" ? now : null,
-				now,
-				now,
-			)
-			.run();
-		regId = Number(ins.meta.last_row_id ?? 0);
-		await db.prepare("COMMIT").run();
-	} catch (e) {
-		try {
-			await db.prepare("ROLLBACK").run();
-		} catch {
-			/* ignore */
-		}
-		throw e;
+	const batchResult = await guestRegisterBatch(
+		db,
+		event,
+		email,
+		guestName?.trim() ?? null,
+		ticketTypeId,
+	);
+	if (!batchResult.ok) {
+		return { ok: false, error: "Event is full.", code: "full" };
 	}
+	const { regId, token } = batchResult;
 	const row = await db
 		.prepare(
 			`SELECT id, event_id, member_id, guest_name, guest_email, ticket_type_id, status,
@@ -325,25 +196,26 @@ export async function cancelMemberRsvp(
 	if (!existing) return { ok: false, error: "No registration found." };
 	const now = utcIso(new Date());
 	let promotedRegistrationId: number | undefined;
-	await db.prepare("BEGIN IMMEDIATE").run();
-	try {
-		await db
-			.prepare(
-				`UPDATE event_registrations SET status = 'cancelled', waitlist_position = NULL, updated_at = ? WHERE id = ?`,
-			)
-			.bind(now, existing.id)
-			.run();
-		if (existing.status === "going") {
-			promotedRegistrationId = await promoteNextWaitlistedInTx(db, event);
-		}
-		await db.prepare("COMMIT").run();
-	} catch {
-		try {
-			await db.prepare("ROLLBACK").run();
-		} catch {
-			/* ignore */
-		}
+	const cancelStmt = db
+		.prepare(
+			`UPDATE event_registrations SET status = 'cancelled', waitlist_position = NULL, updated_at = ? WHERE id = ?`,
+		)
+		.bind(now, existing.id);
+	const stmts = [cancelStmt];
+	if (existing.status === "going") {
+		stmts.push(buildPromoteWaitlistStatement(db, event, now));
+	}
+	const results = await db.batch(stmts);
+	if ((results[0]?.meta?.changes ?? 0) === 0) {
 		return { ok: false, error: "Could not cancel registration." };
+	}
+	if (existing.status === "going" && results.length > 1) {
+		promotedRegistrationId = await promotedRegistrationIdFromBatch(
+			db,
+			event.id,
+			results[1]!,
+			now,
+		);
 	}
 	return {
 		ok: true,
@@ -352,58 +224,15 @@ export async function cancelMemberRsvp(
 	};
 }
 
-async function promoteNextWaitlistedInTx(
-	db: D1Database,
-	event: EventRow,
-): Promise<number | undefined> {
-	if (!event.waitlistEnabled) return undefined;
-	const next = await db
-		.prepare(
-			`SELECT id FROM event_registrations
-       WHERE event_id = ? AND status = 'waitlisted'
-       ORDER BY waitlist_position ASC, id ASC LIMIT 1`,
-		)
-		.bind(event.id)
-		.first<{ id: number }>();
-	if (!next) return undefined;
-	const cap = await db
-		.prepare(
-			`SELECT COUNT(*) AS c FROM event_registrations WHERE event_id = ? AND status = 'going'`,
-		)
-		.bind(event.id)
-		.first<{ c: number }>();
-	if (event.capacity != null && Number(cap?.c ?? 0) >= event.capacity) {
-		return undefined;
-	}
-	const now = utcIso(new Date());
-	await db
-		.prepare(
-			`UPDATE event_registrations SET status = 'going', waitlist_position = NULL,
-       registered_at = ?, updated_at = ? WHERE id = ?`,
-		)
-		.bind(now, now, next.id)
-		.run();
-	return Number(next.id);
-}
-
-/** FIFO promote in one IMMEDIATE transaction. */
+/** FIFO promote in one D1 batch (implicit transaction). */
 export async function promoteNextWaitlisted(
 	db: D1Database,
 	event: EventRow,
 ): Promise<number | undefined> {
-	await db.prepare("BEGIN IMMEDIATE").run();
-	try {
-		const id = await promoteNextWaitlistedInTx(db, event);
-		await db.prepare("COMMIT").run();
-		return id;
-	} catch {
-		try {
-			await db.prepare("ROLLBACK").run();
-		} catch {
-			/* ignore */
-		}
-		return undefined;
-	}
+	if (!event.waitlistEnabled) return undefined;
+	const now = utcIso(new Date());
+	const [res] = await db.batch([buildPromoteWaitlistStatement(db, event, now)]);
+	return promotedRegistrationIdFromBatch(db, event.id, res!, now);
 }
 
 export function registrationAuditSnapshot(
@@ -471,60 +300,70 @@ export async function adminSetRegistrationStatus(
 	let promotedRegistrationId: number | undefined;
 
 	if (status === "cancelled") {
-		await db
-			.prepare(
-				`UPDATE event_registrations SET status = 'cancelled', waitlist_position = NULL, updated_at = ? WHERE id = ?`,
-			)
-			.bind(now, registrationId)
-			.run();
+		const stmts = [
+			db
+				.prepare(
+					`UPDATE event_registrations SET status = 'cancelled', waitlist_position = NULL, updated_at = ? WHERE id = ?`,
+				)
+				.bind(now, registrationId),
+		];
 		if (existing.status === "going") {
-			promotedRegistrationId = await promoteNextWaitlisted(db, event);
+			stmts.push(buildPromoteWaitlistStatement(db, event, now));
+		}
+		const results = await db.batch(stmts);
+		if (existing.status === "going" && results.length > 1) {
+			promotedRegistrationId = await promotedRegistrationIdFromBatch(
+				db,
+				event.id,
+				results[1]!,
+				now,
+			);
 		}
 	} else if (status === "waitlisted") {
-		const pos = await nextWaitlistPosition(db, event.id);
-		await db
-			.prepare(
-				`UPDATE event_registrations SET status = 'waitlisted', waitlist_position = ?, registered_at = NULL, updated_at = ? WHERE id = ?`,
-			)
-			.bind(pos, now, registrationId)
-			.run();
+		const stmts = [
+			db
+				.prepare(
+					`UPDATE event_registrations SET status = 'waitlisted',
+           waitlist_position = ${sqlWaitlistPositionSubquery("?")}, registered_at = NULL, updated_at = ?
+           WHERE id = ?`,
+				)
+				.bind(event.id, now, registrationId),
+		];
 		if (existing.status === "going") {
-			promotedRegistrationId = await promoteNextWaitlisted(db, event);
+			stmts.push(buildPromoteWaitlistStatement(db, event, now));
+		}
+		const results = await db.batch(stmts);
+		if (existing.status === "going" && results.length > 1) {
+			promotedRegistrationId = await promotedRegistrationIdFromBatch(
+				db,
+				event.id,
+				results[1]!,
+				now,
+			);
 		}
 	} else {
-		await db.prepare("BEGIN IMMEDIATE").run();
-		try {
-			const cap = await db
+		const [res] = await db.batch([
+			db
 				.prepare(
-					`SELECT COUNT(*) AS c FROM event_registrations WHERE event_id = ? AND status = 'going'`,
+					`UPDATE event_registrations AS r
+           SET status = 'going', waitlist_position = NULL, registered_at = ?, updated_at = ?
+           WHERE r.id = ?
+           AND EXISTS (
+             SELECT 1 FROM events e WHERE e.id = r.event_id
+             AND (
+               e.capacity IS NULL
+               OR r.status = 'going'
+               OR (
+                 SELECT COUNT(*) FROM event_registrations x
+                 WHERE x.event_id = e.id AND x.status = 'going' AND x.id != r.id
+               ) < e.capacity
+             )
+           )`,
 				)
-				.bind(event.id)
-				.first<{ c: number }>();
-			const going = Number(cap?.c ?? 0);
-			const alreadyGoing = existing.status === "going";
-			if (
-				event.capacity != null &&
-				going >= event.capacity &&
-				!alreadyGoing
-			) {
-				await db.prepare("ROLLBACK").run();
-				return { ok: false, error: "Event is at capacity." };
-			}
-			await db
-				.prepare(
-					`UPDATE event_registrations SET status = 'going', waitlist_position = NULL,
-           registered_at = ?, updated_at = ? WHERE id = ?`,
-				)
-				.bind(now, now, registrationId)
-				.run();
-			await db.prepare("COMMIT").run();
-		} catch {
-			try {
-				await db.prepare("ROLLBACK").run();
-			} catch {
-				/* ignore */
-			}
-			return { ok: false, error: "Could not update registration." };
+				.bind(now, now, registrationId),
+		]);
+		if ((res?.meta?.changes ?? 0) === 0) {
+			return { ok: false, error: "Event is at capacity." };
 		}
 	}
 

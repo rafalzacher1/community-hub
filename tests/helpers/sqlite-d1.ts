@@ -31,14 +31,23 @@ export function sqliteAsD1(sqlite: DatabaseSync): D1Database {
 			};
 			return api;
 		},
-		async batch<T>(statements: { sql: string; args?: unknown[] }[]) {
-			const out: T[] = [];
-			for (const s of statements) {
-				const st = sqlite.prepare(s.sql);
-				const r = s.args?.length ? st.run(...s.args) : st.run();
-				out.push({ meta: { changes: r.changes, last_row_id: r.lastInsertRowid } } as T);
+		async batch<T>(statements: Array<{ run: () => Promise<{ meta: { changes: number; last_row_id: number } }> }>) {
+			sqlite.exec("BEGIN IMMEDIATE");
+			try {
+				const out: T[] = [];
+				for (const s of statements) {
+					out.push((await s.run()) as T);
+				}
+				sqlite.exec("COMMIT");
+				return out;
+			} catch (e) {
+				try {
+					sqlite.exec("ROLLBACK");
+				} catch {
+					/* ignore */
+				}
+				throw e;
 			}
-			return out;
 		},
 	} as unknown as D1Database;
 }
