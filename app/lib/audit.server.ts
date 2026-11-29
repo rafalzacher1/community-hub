@@ -21,6 +21,17 @@ export const AuditAction = {
   CAMPAIGN_CREATED: "campaign.created",
   CAMPAIGN_SENT: "campaign.sent",
   CAMPAIGN_DISABLED: "campaign.disabled",
+  GROUP_CREATED: "group.created",
+  GROUP_UPDATED: "group.updated",
+  GROUP_ARCHIVED: "group.archived",
+  GROUP_MEMBER_JOINED: "group.member_joined",
+  GROUP_MEMBER_LEFT: "group.member_left",
+  GROUP_MEMBER_REQUESTED: "group.member_requested",
+  GROUP_MEMBER_APPROVED: "group.member_approved",
+  GROUP_MEMBER_REJECTED: "group.member_rejected",
+  GROUP_MEMBER_INVITED: "group.member_invited",
+  GROUP_MEMBER_INVITE_ACCEPTED: "group.member_invite_accepted",
+  GROUP_MEMBER_ROLE_CHANGED: "group.member_role_changed",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

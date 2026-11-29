@@ -163,6 +163,7 @@ function userInGroup(
 	resource?: PermissionResource,
 ): boolean {
 	if (!groupId) return false;
+	if (!hasActiveSiteMembershipForGroups(user)) return false;
 	if (user.group_roles[groupId]) return true;
 	return resource?.memberGroupIds?.includes(groupId) ?? false;
 }
@@ -217,11 +218,18 @@ function memberQualifiesForResource(
 	return memberMeetsTier(resource);
 }
 
+/** Active site membership (or site admin) required for group-scoped privileges. */
+export function hasActiveSiteMembershipForGroups(user: PermissionUser): boolean {
+	if (user.site_role === "site_admin") return true;
+	return user.membership_status === "active";
+}
+
 function applyGrp(
 	user: PermissionUser,
 	resource: PermissionResource | undefined,
 	allowModerator: boolean,
 ): boolean {
+	if (!hasActiveSiteMembershipForGroups(user)) return false;
 	const groupId = resource?.groupId;
 	if (!groupId) return false;
 	if (isGroupAdmin(user, groupId)) return true;
