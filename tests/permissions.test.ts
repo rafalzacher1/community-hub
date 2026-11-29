@@ -26,42 +26,42 @@ function archetype(column: MatrixColumn): PermissionUser | null {
 		case "siteAdmin":
 			return {
 				id: "site-admin",
-				siteRole: "site_admin",
-				accountStatus: "active",
-				membershipStatus: "active",
-				groupRoles: {},
+				site_role: "site_admin",
+				account_status: "active",
+				membership_status: "active",
+				group_roles: {},
 			};
 		case "groupAdmin":
 			return {
 				id: "group-admin",
-				siteRole: "member",
-				accountStatus: "active",
-				membershipStatus: "active",
-				groupRoles: { [GROUP]: "admin" },
+				site_role: "member",
+				account_status: "active",
+				membership_status: "active",
+				group_roles: { [GROUP]: "admin" },
 			};
 		case "groupModerator":
 			return {
 				id: "group-mod",
-				siteRole: "member",
-				accountStatus: "active",
-				membershipStatus: "active",
-				groupRoles: { [GROUP]: "moderator" },
+				site_role: "member",
+				account_status: "active",
+				membership_status: "active",
+				group_roles: { [GROUP]: "moderator" },
 			};
 		case "member":
 			return {
 				id: "member",
-				siteRole: "member",
-				accountStatus: "active",
-				membershipStatus: "active",
-				groupRoles: { [GROUP]: "member" },
+				site_role: "member",
+				account_status: "active",
+				membership_status: "active",
+				group_roles: { [GROUP]: "member" },
 			};
 		case "pendingGuest":
 			return {
 				id: "pending",
-				siteRole: "member",
-				accountStatus: "active",
-				membershipStatus: "pending",
-				groupRoles: {},
+				site_role: "member",
+				account_status: "active",
+				membership_status: "pending",
+				group_roles: {},
 			};
 	}
 }
@@ -92,20 +92,20 @@ function fixture(
 			return {
 				...base,
 				visibility: "group",
-				memberGroupIds: user?.membershipStatus === "active" ? [GROUP] : [],
+				memberGroupIds: user?.membership_status === "active" ? [GROUP] : [],
 			};
 		case "event_rsvp":
 			return {
 				...base,
 				isPublicEvent: true,
 				visibility: "public",
-				memberGroupIds: user?.membershipStatus === "active" ? [GROUP] : [],
+				memberGroupIds: user?.membership_status === "active" ? [GROUP] : [],
 			};
 		case "forum_read":
 			return {
 				...base,
 				visibility:
-					user?.membershipStatus === "pending" ? "public" : "group",
+					user?.membership_status === "pending" ? "public" : "group",
 				isSiteWideForum: false,
 			};
 		case "forum_post":
@@ -223,10 +223,10 @@ describe("permission matrix (one case per row per role)", () => {
 describe("permission edge cases (signed-off notes)", () => {
 	const lapsed: PermissionUser = {
 		id: "lapsed",
-		siteRole: "member",
-		accountStatus: "active",
-		membershipStatus: "lapsed",
-		groupRoles: { [GROUP]: "member" },
+		site_role: "member",
+		account_status: "active",
+		membership_status: "lapsed",
+		group_roles: { [GROUP]: "member" },
 	};
 
 	it("lapsed member can renew and edit basic profile", () => {
@@ -277,10 +277,10 @@ describe("permission edge cases (signed-off notes)", () => {
 	it("suspended user may only view public pages", () => {
 		const suspended: PermissionUser = {
 			id: "suspended",
-			siteRole: "member",
-			accountStatus: "suspended",
-			membershipStatus: "suspended",
-			groupRoles: {},
+			site_role: "member",
+			account_status: "suspended",
+			membership_status: "suspended",
+			group_roles: {},
 		};
 		expect(can(suspended, "view_public")).toBe(true);
 		expect(can(suspended, "renew_membership_consents")).toBe(false);
@@ -375,11 +375,11 @@ describe("permission edge cases (signed-off notes)", () => {
 	it("site-wide moderator can moderate public and site-wide forum", () => {
 		const mod: PermissionUser = {
 			id: "site-mod",
-			siteRole: "member",
-			accountStatus: "active",
-			membershipStatus: "active",
-			groupRoles: {},
-			isSiteModerator: true,
+			site_role: "member",
+			account_status: "active",
+			membership_status: "active",
+			group_roles: {},
+			is_site_moderator: true,
 		};
 		expect(
 			can(mod, "forum_moderate", {
