@@ -2,11 +2,53 @@
 
 INSERT OR IGNORE INTO settings (key, value) VALUES ('org_name', 'Demo Community Org');
 
-INSERT OR IGNORE INTO membership_types (name, slug, description, period_months, is_public, price_minor, currency, sort_order)
+INSERT OR IGNORE INTO membership_types (
+  name, slug, description, period_months, renewal_mode, fixed_renewal_month_day,
+  grace_days, requires_approval, is_public, price_minor, currency, sort_order
+)
 VALUES
-  ('Member', 'member', 'Standard membership', NULL, 1, NULL, 'GBP', 0),
-  ('Contributor', 'contributor', 'Active contributors', 12, 1, 0, 'GBP', 1),
-  ('Friend', 'friend', 'Supporters and friends', NULL, 1, 500, 'GBP', 2);
+  (
+    'Community Member',
+    'community',
+    'Free tier — auto-approved on signup',
+    NULL,
+    'rolling',
+    NULL,
+    7,
+    0,
+    1,
+    NULL,
+    'GBP',
+    0
+  ),
+  (
+    'Prospective Member',
+    'prospective',
+    'Requires admin approval before activation',
+    12,
+    'rolling',
+    NULL,
+    14,
+    1,
+    1,
+    NULL,
+    'GBP',
+    1
+  ),
+  (
+    'Contributor',
+    'contributor',
+    'Active contributors',
+    12,
+    'rolling',
+    NULL,
+    7,
+    0,
+    1,
+    0,
+    'GBP',
+    2
+  );
 
 INSERT OR IGNORE INTO groups (name, slug, kind, description, visibility, join_policy, forum_enabled)
 VALUES
@@ -23,7 +65,7 @@ VALUES
 INSERT OR IGNORE INTO memberships (member_id, type_id, status, joined_at, current_period_start)
 SELECT m.id, t.id, 'active', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
 FROM members m
-JOIN membership_types t ON t.slug = 'member'
+JOIN membership_types t ON t.slug = 'community'
 WHERE m.email = 'alex.demo@example.local';
 
 INSERT OR IGNORE INTO memberships (member_id, type_id, status, joined_at, current_period_start)

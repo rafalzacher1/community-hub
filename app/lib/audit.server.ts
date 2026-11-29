@@ -9,6 +9,7 @@ export const AuditAction = {
   MEMBER_DELETED: "member.deleted",
   MEMBER_PROFILE_UPDATED: "member.profile_updated",
   MEMBERSHIP_TYPE_CREATED: "membership_type.created",
+  MEMBERSHIP_TYPE_UPDATED: "membership_type.updated",
   MEMBERSHIP_TYPE_RENAMED: "membership_type.renamed",
   MEMBERSHIP_TYPE_ARCHIVED: "membership_type.archived",
   MEMBERSHIP_TYPE_FIELDS_UPDATED: "membership_type.fields_updated",

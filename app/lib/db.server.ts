@@ -541,7 +541,20 @@ export function getDistinctMemberships(db: D1Database): Promise<{ name: string; 
 }
 
 export type MembershipWithRegistrationFields = {
+  id?: number;
   name: string;
+  slug?: string;
+  description?: string | null;
+  periodMonths?: number | null;
+  renewalMode?: "rolling" | "fixed_date";
+  fixedRenewalMonthDay?: string | null;
+  graceDays?: number;
+  requiresApproval?: boolean;
+  isPublic?: boolean;
+  sortOrder?: number;
+  priceMinor?: number | null;
+  currency?: string;
+  archivedAt?: string | null;
   count: number;
   registrationFields: RegistrationFieldDef[];
 };
@@ -560,14 +573,17 @@ export async function getMembershipsWithRegistrationFields(
 ): Promise<MembershipWithRegistrationFields[]> {
   const types = await db
     .prepare(
-      `SELECT mt.id, mt.name, COUNT(DISTINCT ms.member_id) AS count
+      `SELECT mt.id, mt.name, mt.slug, mt.description, mt.period_months, mt.renewal_mode,
+              mt.fixed_renewal_month_day, mt.grace_days, mt.requires_approval, mt.is_public,
+              mt.sort_order, mt.price_minor, mt.currency, mt.archived_at,
+              COUNT(DISTINCT ms.member_id) AS count
        FROM membership_types mt
        LEFT JOIN memberships ms ON ms.type_id = mt.id AND ms.ended_at IS NULL
        WHERE mt.archived_at IS NULL
        GROUP BY mt.id
        ORDER BY mt.sort_order, mt.name`
     )
-    .all<{ id: number; name: string; count: number }>();
+    .all<Record<string, unknown>>();
   const out: MembershipWithRegistrationFields[] = [];
   for (const t of types.results ?? []) {
     const defs = await db
@@ -579,12 +595,88 @@ export async function getMembershipsWithRegistrationFields(
       .bind(t.id)
       .all<{ key: string; label: string; type: string; required: number }>();
     out.push({
+      id: Number(t.id),
       name: String(t.name),
+      slug: String(t.slug),
+      description: t.description != null ? String(t.description) : null,
+      periodMonths: t.period_months != null ? Number(t.period_months) : null,
+      renewalMode: String(t.renewal_mode) === "fixed_date" ? "fixed_date" : "rolling",
+      fixedRenewalMonthDay:
+        t.fixed_renewal_month_day != null ? String(t.fixed_renewal_month_day) : null,
+      graceDays: Number(t.grace_days ?? 0),
+      requiresApproval: Boolean(t.requires_approval),
+      isPublic: Boolean(t.is_public),
+      sortOrder: Number(t.sort_order ?? 0),
+      priceMinor: t.price_minor != null ? Number(t.price_minor) : null,
+      currency: String(t.currency ?? "GBP"),
+      archivedAt: t.archived_at != null ? String(t.archived_at) : null,
       count: Number(t.count),
       registrationFields: defsFromRows(defs.results ?? []),
     });
   }
   return out;
+}
+
+export type UpsertMembershipTypeInput = {
+  name: string;
+  slug?: string;
+  description?: string | null;
+  periodMonths?: number | null;
+  renewalMode?: "rolling" | "fixed_date";
+  fixedRenewalMonthDay?: string | null;
+  graceDays?: number;
+  requiresApproval?: boolean;
+  isPublic?: boolean;
+  sortOrder?: number;
+  permissions?: string | null;
+  registrationFieldsJson?: string | null;
+};
+
+export async function updateMembershipTypeById(
+  db: D1Database,
+  id: number,
+  input: UpsertMembershipTypeInput
+): Promise<boolean> {
+  const slug = input.slug?.trim() ? input.slug.trim() : slugifyName(input.name);
+  const now = new Date().toISOString();
+  const r = await db
+    .prepare(
+      `UPDATE membership_types SET name = ?, slug = ?, description = ?, period_months = ?,
+       renewal_mode = ?, fixed_renewal_month_day = ?, grace_days = ?, requires_approval = ?,
+       is_public = ?, sort_order = ?, updated_at = ?
+       WHERE id = ? AND archived_at IS NULL`
+    )
+    .bind(
+      input.name,
+      slug,
+      input.description ?? null,
+      input.periodMonths ?? null,
+      input.renewalMode ?? "rolling",
+      input.fixedRenewalMonthDay ?? null,
+      input.graceDays ?? 0,
+      input.requiresApproval ? 1 : 0,
+      input.isPublic === false ? 0 : 1,
+      input.sortOrder ?? 0,
+      now,
+      id
+    )
+    .run();
+  if ((r.meta.changes ?? 0) === 0) return false;
+  if (input.registrationFieldsJson) {
+    try {
+      const fields = JSON.parse(input.registrationFieldsJson) as RegistrationFieldDef[];
+      await replaceRegistrationFieldsForType(db, id, fields);
+    } catch {
+      /* ignore */
+    }
+  }
+  if (input.permissions) {
+    await db
+      .prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`)
+      .bind(`membership_type:${id}:permissions`, input.permissions)
+      .run();
+  }
+  return true;
 }
 
 export function getRegistrationFieldsByMembershipId(
@@ -645,21 +737,33 @@ export async function updateMembershipRegistrationFields(
 
 export function insertMembership(
   db: D1Database,
-  row: {
-    name: string;
-    description?: string | null;
-    permissions?: string | null;
-    registrationFieldsJson?: string | null;
-  }
+  row: UpsertMembershipTypeInput
 ): Promise<{ lastInsertRowid: string }> {
-  const slug = slugifyName(row.name);
+  const slug = row.slug?.trim() ? row.slug.trim() : slugifyName(row.name);
   const now = new Date().toISOString();
   return (async () => {
     const stmt = db.prepare(
-      `INSERT INTO membership_types (name, slug, description, is_public, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, 1, 0, ?, ?)`
+      `INSERT INTO membership_types (
+         name, slug, description, period_months, renewal_mode, fixed_renewal_month_day,
+         grace_days, requires_approval, is_public, sort_order, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
-    const ins = await stmt.bind(row.name, slug, row.description ?? null, now, now).run();
+    const ins = await stmt
+      .bind(
+        row.name,
+        slug,
+        row.description ?? null,
+        row.periodMonths ?? null,
+        row.renewalMode ?? "rolling",
+        row.fixedRenewalMonthDay ?? null,
+        row.graceDays ?? 0,
+        row.requiresApproval ? 1 : 0,
+        row.isPublic === false ? 0 : 1,
+        row.sortOrder ?? 0,
+        now,
+        now
+      )
+      .run();
     const typeId = ins.meta.last_row_id != null ? Number(ins.meta.last_row_id) : 0;
     if (row.registrationFieldsJson && typeId > 0) {
       try {

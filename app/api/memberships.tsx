@@ -10,6 +10,7 @@ import {
   renameMembership,
   reassignMembershipAndDelete,
   updateMembershipRegistrationFields,
+  updateMembershipTypeById,
 } from "../lib/db.server";
 import { validateRegistrationFieldDefs } from "../lib/membership-registration-fields";
 import { jsonResponse, jsonError } from "../lib/api";
@@ -23,6 +24,17 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return jsonResponse(list);
 }
 
+type LifecyclePayload = {
+  slug?: string;
+  periodMonths?: number | null;
+  renewalMode?: "rolling" | "fixed_date";
+  fixedRenewalMonthDay?: string | null;
+  graceDays?: number;
+  requiresApproval?: boolean;
+  isPublic?: boolean;
+  sortOrder?: number;
+};
+
 type ActionBody =
   | {
       action: "create";
@@ -30,10 +42,39 @@ type ActionBody =
       description?: string;
       permissions?: string[];
       registrationFields?: unknown;
-    }
+    } & LifecyclePayload
+  | ({
+      action: "updateType";
+      id: number;
+      name: string;
+      description?: string;
+      permissions?: string[];
+      registrationFields?: unknown;
+    } & LifecyclePayload)
   | { action: "delete"; name: string; reassignTo?: string | null }
   | { action: "rename"; oldName: string; newName: string }
   | { action: "setRegistrationFields"; name: string; registrationFields: unknown };
+
+function lifecycleFromBody(body: LifecyclePayload) {
+  return {
+    slug: body.slug != null ? String(body.slug).trim() : undefined,
+    periodMonths:
+      body.periodMonths === undefined
+        ? undefined
+        : body.periodMonths === null
+          ? null
+          : Number(body.periodMonths),
+    renewalMode: (body.renewalMode === "fixed_date" ? "fixed_date" : "rolling") as
+      | "rolling"
+      | "fixed_date",
+    fixedRenewalMonthDay:
+      body.fixedRenewalMonthDay != null ? String(body.fixedRenewalMonthDay).trim() : null,
+    graceDays: body.graceDays != null ? Number(body.graceDays) : 0,
+    requiresApproval: Boolean(body.requiresApproval),
+    isPublic: body.isPublic !== false,
+    sortOrder: body.sortOrder != null ? Number(body.sortOrder) : 0,
+  };
+}
 
 export async function action({ context, request }: Route.ActionArgs) {
   if (request.method !== "POST") return jsonError("Method not allowed", 405);
@@ -74,6 +115,7 @@ export async function action({ context, request }: Route.ActionArgs) {
         description: description || null,
         permissions,
         registrationFieldsJson,
+        ...lifecycleFromBody(body),
       });
       const typeId = Number.parseInt(lastInsertRowid, 10);
       const after = await getMembershipTypeSnapshot(db, name);
@@ -115,6 +157,48 @@ export async function action({ context, request }: Route.ActionArgs) {
       console.error("[api/memberships create]", e);
       return jsonError("Failed to create membership type", 500);
     }
+  }
+
+  if (body.action === "updateType") {
+    const id = Number(body.id);
+    if (!Number.isInteger(id)) return jsonError("Invalid id", 400);
+    const name = String(body.name ?? "").trim();
+    if (!name) return jsonError("Name is required", 400);
+    const description = body.description != null ? String(body.description).trim() : "";
+    const permissions =
+      Array.isArray(body.permissions) && body.permissions.length > 0
+        ? JSON.stringify(body.permissions)
+        : null;
+    let registrationFieldsJson: string | undefined;
+    if (body.registrationFields != null) {
+      const v = validateRegistrationFieldDefs(body.registrationFields);
+      if (!v.ok) return jsonError(v.error, 400);
+      registrationFieldsJson = JSON.stringify(v.fields);
+    }
+    const before = await getMembershipTypeSnapshot(db, name);
+    const ok = await updateMembershipTypeById(db, id, {
+      name,
+      description: description || null,
+      permissions,
+      registrationFieldsJson: registrationFieldsJson ?? undefined,
+      ...lifecycleFromBody(body),
+    });
+    if (!ok) return jsonError("Membership type not found", 404);
+    const after = await getMembershipTypeSnapshot(db, name);
+    await writeAuditFromRequest(
+      db,
+      request,
+      {
+        actorId: actor.id,
+        action: AuditAction.MEMBERSHIP_TYPE_UPDATED,
+        entityType: "membership_type",
+        entityId: id,
+        before,
+        after,
+      },
+      env
+    );
+    return jsonResponse({ message: "Membership type updated" });
   }
 
   if (body.action === "delete") {
