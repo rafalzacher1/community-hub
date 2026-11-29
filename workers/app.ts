@@ -1,4 +1,8 @@
 import { createRequestHandler } from "react-router";
+import {
+	runRenewalRemindersCron,
+	resolvePublicSiteUrl,
+} from "../app/lib/membership/reminders.server";
 import { runMembershipLapseCron } from "../app/lib/membership/status.server";
 
 declare module "react-router" {
@@ -22,6 +26,12 @@ export default {
     });
   },
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runMembershipLapseCron(env.DB));
+    ctx.waitUntil(
+      (async () => {
+        const renewBaseUrl = await resolvePublicSiteUrl(env.DB);
+        await runRenewalRemindersCron(env.DB, { renewBaseUrl });
+        await runMembershipLapseCron(env.DB);
+      })(),
+    );
   },
 } satisfies ExportedHandler<Env>;

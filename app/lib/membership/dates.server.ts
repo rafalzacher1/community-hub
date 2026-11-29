@@ -67,3 +67,20 @@ export function isPastGrace(expiresAt: string | null, graceDays: number, now: Da
   if (!expiresAt) return false;
   return now.getTime() > gracePeriodEnd(expiresAt, graceDays).getTime();
 }
+
+/** UTC calendar day `YYYY-MM-DD` for cron comparisons. */
+export function utcDateOnly(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** UTC calendar day from an ISO timestamp. */
+export function utcDateOnlyFromIso(iso: string): string {
+  return utcDateOnly(new Date(iso));
+}
+
+/** Add whole UTC days to a `YYYY-MM-DD` string. */
+export function addUtcDays(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map((p) => Number.parseInt(p, 10));
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return utcDateOnly(dt);
+}
