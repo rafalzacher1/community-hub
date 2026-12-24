@@ -436,17 +436,33 @@ CREATE TABLE IF NOT EXISTS payments (
   amount_minor INTEGER NOT NULL,
   currency TEXT NOT NULL DEFAULT 'GBP',
   status TEXT NOT NULL DEFAULT 'pending',
+  purpose TEXT,
+  stripe_checkout_session_id TEXT,
+  receipt_json TEXT,
+  refunded_amount_minor INTEGER NOT NULL DEFAULT 0,
+  refund_reason TEXT,
+  refunded_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_stripe_checkout_session
+  ON payments(stripe_checkout_session_id)
+  WHERE stripe_checkout_session_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS payment_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   payment_id INTEGER NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
   payload TEXT NOT NULL,
+  stripe_event_id TEXT,
+  event_type TEXT,
   received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_events_stripe_event_id
+  ON payment_events(stripe_event_id)
+  WHERE stripe_event_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

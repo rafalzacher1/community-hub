@@ -3,6 +3,7 @@
  */
 
 import type { MembershipRecordStatus } from "../permissions";
+import { isFreePrice } from "../payments/pricing.server";
 import {
 	activateMembership,
 	createPendingMembership,
@@ -70,7 +71,8 @@ export async function createPendingMembershipAfterVerify(
 		throw new Error(created.error);
 	}
 	const membershipId = created.membershipId;
-	if (!requiresApproval) {
+	const type = await getMembershipTypeById(db, typeId);
+	if (!requiresApproval && type && isFreePrice(type.priceMinor)) {
 		const activated = await activateMembership(db, {
 			membershipId,
 			reason: "auto_on_verify",

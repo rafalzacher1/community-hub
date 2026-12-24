@@ -43,14 +43,12 @@ export type TicketEligibility =
 	| { ok: true }
 	| { ok: false; message: string; code: string };
 
+export function ticketRequiresPayment(ticket: TicketTypeRow): boolean {
+	return ticket.priceMinor != null && ticket.priceMinor > 0;
+}
+
 export function ticketTypeEligible(ticket: TicketTypeRow): TicketEligibility {
-	if (ticket.priceMinor != null && ticket.priceMinor > 0) {
-		return {
-			ok: false,
-			message: "Online payment for this ticket is coming in M12.",
-			code: "paid_ticket",
-		};
-	}
+	void ticket;
 	return { ok: true };
 }
 

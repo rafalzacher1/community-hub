@@ -57,6 +57,7 @@ export const AuditAction = {
   SEGMENT_CREATED: "segment.created",
   SEGMENT_UPDATED: "segment.updated",
   SEGMENT_DELETED: "segment.deleted",
+  PAYMENT_REFUNDED: "payment.refunded",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

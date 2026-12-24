@@ -39,6 +39,22 @@ describe("membership lifecycle (M5 signup)", () => {
 
 	beforeEach(() => {
 		vi.spyOn(audit, "writeAuditFromRequest").mockResolvedValue(undefined);
+		vi.spyOn(status, "getMembershipTypeById").mockImplementation(async (_db, id) => ({
+			id,
+			name: id === 1 ? "Community Member" : "Prospective",
+			slug: id === 1 ? "community" : "prospective",
+			description: null,
+			periodMonths: 12,
+			renewalMode: "rolling" as const,
+			fixedRenewalMonthDay: null,
+			graceDays: 0,
+			requiresApproval: id === 2,
+			isPublic: true,
+			priceMinor: null,
+			currency: "GBP",
+			sortOrder: 0,
+			archivedAt: null,
+		}));
 	});
 
 	it("Community Member tier: verify flow auto-activates via status engine", async () => {
