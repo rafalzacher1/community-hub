@@ -29,4 +29,11 @@ test.describe("public pages smoke", () => {
     const res = await request.get("/api/calendar/not-a-real-token/ics");
     expect(res.status()).toBe(404);
   });
+
+  test("site forum API is hidden when disabled", async ({ request }) => {
+    const res = await request.get("/api/forum.data", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(404);
+  });
 });

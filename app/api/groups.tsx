@@ -51,7 +51,7 @@ function parseInput(body: Record<string, unknown>): GroupUpsertInput | null {
 			body.parentGroupId != null && body.parentGroupId !== ""
 				? Number(body.parentGroupId)
 				: null,
-		forumEnabled: body.forumEnabled !== false,
+		forumEnabled: body.forumEnabled === true,
 		membershipTypeIds: typeIds,
 	};
 }
