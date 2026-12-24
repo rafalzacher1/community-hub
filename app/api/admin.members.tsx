@@ -4,9 +4,10 @@ import { apiRouteHeaders } from "../lib/api-route.server";
 import { jsonError, jsonResponse } from "../lib/api";
 import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
 import { assertCsrf, requireCanSession, type DbSessionContext } from "../lib/auth.server";
+import { parseAdminDirectoryQuery } from "../lib/members/admin-directory-query.server";
 import {
-	type AdminDirectoryQuery,
 	searchAdminDirectory,
+	type AdminDirectoryQuery,
 } from "../lib/members/admin-directory.server";
 import {
 	executeBulkAction,
@@ -15,33 +16,10 @@ import {
 	previewBulkAction,
 } from "../lib/members/bulk-actions.server";
 
-function parseDirectoryQuery(url: URL): AdminDirectoryQuery {
-	const p = url.searchParams;
-	return {
-		q: p.get("q") ?? undefined,
-		membershipTypeId: p.has("membershipTypeId")
-			? Number(p.get("membershipTypeId"))
-			: undefined,
-		membershipStatus: p.get("membershipStatus") ?? undefined,
-		groupId: p.has("groupId") ? Number(p.get("groupId")) : undefined,
-		expiringWithinDays: p.has("expiringWithinDays")
-			? Number(p.get("expiringWithinDays"))
-			: undefined,
-		lapsedOnly: p.get("lapsedOnly") === "1",
-		customFieldId: p.has("customFieldId") ? Number(p.get("customFieldId")) : undefined,
-		customFieldValue: p.get("customFieldValue") ?? undefined,
-		segmentId: p.has("segmentId") ? Number(p.get("segmentId")) : undefined,
-		sort: (p.get("sort") as AdminDirectoryQuery["sort"]) ?? "name",
-		sortDir: p.get("sortDir") === "desc" ? "desc" : "asc",
-		page: p.has("page") ? Number(p.get("page")) : 1,
-		pageSize: p.has("pageSize") ? Number(p.get("pageSize")) : 25,
-	};
-}
-
 export async function loader({ context, request }: Route.LoaderArgs) {
 	await requireCanSession(request, context as DbSessionContext, "view_admin_directory");
 	const db = context.cloudflare.env.DB;
-	const result = await searchAdminDirectory(db, parseDirectoryQuery(new URL(request.url)));
+	const result = await searchAdminDirectory(db, parseAdminDirectoryQuery(new URL(request.url)));
 	return jsonResponse(result);
 }
 

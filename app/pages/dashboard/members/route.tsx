@@ -44,7 +44,20 @@ export default function AdminMembersPage() {
 	return (
 		<main className="px-4 py-16 sm:px-6 lg:px-0 lg:py-20">
 			<div className="mx-auto max-w-5xl space-y-6">
-				<h1 className="text-2xl font-semibold text-gray-900">Admin member directory</h1>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h1 className="text-2xl font-semibold text-gray-900">Admin member directory</h1>
+					<div className="flex gap-3 text-sm">
+						<Link to="/dashboard/members/import" className="text-indigo-600 hover:text-indigo-500">
+							Import CSV
+						</Link>
+						<a
+							href={`/dashboard/members/export?${searchParams.toString()}`}
+							className="text-indigo-600 hover:text-indigo-500"
+						>
+							Export CSV
+						</a>
+					</div>
+				</div>
 				<Form method="get" className="grid gap-3 rounded-lg border border-gray-200 p-4 sm:grid-cols-2">
 					<input
 						name="q"
