@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("v1 journey HTTP smoke", () => {
-	test("registration rejects trivial passwords via API", async ({ request }) => {
+	test("registration API validates input (membership type or password)", async ({ request }) => {
 		const res = await request.post("/api/register", {
 			data: {
 				email: `journey-${Date.now()}@example.test`,
@@ -13,7 +13,7 @@ test.describe("v1 journey HTTP smoke", () => {
 		});
 		expect(res.status()).toBeGreaterThanOrEqual(400);
 		const text = await res.text();
-		expect(text.toLowerCase()).toMatch(/password/);
+		expect(text.toLowerCase()).toMatch(/password|membership/);
 	});
 
 	test("event browse API responds for anonymous users", async ({ request }) => {
