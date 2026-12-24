@@ -82,22 +82,48 @@ Setup does **not**:
 
 - Insert a demo admin or rely on charity seed data on production.
 - Apply `seed.sql` to remote D1.
-- Set optional secrets (`RESEND_API_KEY`, etc.) — use `wrangler secret put` yourself.
+- Require live Stripe keys without explicit opt-in (`SETUP_STRIPE_ALLOW_LIVE=true`).
 - Configure custom domains or paid products.
 
 There is **no demo admin** in remote setup; the first admin is created in step 7 or via [`scripts/bootstrap-admin.mjs`](../scripts/bootstrap-admin.mjs) against local D1.
 
 ### Non-interactive setup
 
+Use `--non-interactive`, `CI=true`, or `SETUP_NON_INTERACTIVE=yes`. Skippable integrations:
+
+| Variable | Purpose |
+|----------|---------|
+| `SETUP_SKIP_RESEND=yes` | Skip Resend API key and domain DNS steps |
+| `SETUP_SKIP_STRIPE=yes` | Skip Stripe secrets and webhook provisioning |
+| `SETUP_CONFIRM_DEPLOY=yes` | Deploy without a prompt (otherwise deploy is skipped) |
+| `SETUP_ADMIN_EMAIL` / `SETUP_ADMIN_PASSWORD` | Bootstrap first admin (skipped if unset) |
+| `SETUP_RESEND_API_KEY` | Optional; stored via `wrangler secret put` (not printed) |
+| `SETUP_RESEND_DOMAIN` | Optional; registers domain and prints SPF/DKIM/DMARC-style DNS records |
+| `SETUP_STRIPE_SECRET_KEY` | Test mode recommended; live keys rejected unless `SETUP_STRIPE_ALLOW_LIVE=true` |
+| `SETUP_WORKER_URL` | Webhook URL base when deploy is skipped |
+
 ```bash
 export SETUP_CONFIRM_DEPLOY=yes
 export SETUP_ADMIN_EMAIL=admin@example.com
 export SETUP_ADMIN_PASSWORD='your-secure-password-12+'
-# optional: SETUP_SESSION_SECRET=...
-pnpm run setup
+export SETUP_SKIP_RESEND=yes
+export SETUP_SKIP_STRIPE=yes
+pnpm run setup -- --non-interactive
 ```
 
-Deploy still requires `SETUP_CONFIRM_DEPLOY=yes` to bypass the confirmation prompt.
+Re-running in CI is **idempotent**: existing D1/KV/R2 are reused; only pending migrations apply.
+
+### Rotate secrets
+
+```bash
+pnpm run setup -- --rotate-secrets
+```
+
+Rotates `SESSION_SECRET`, `AUTH_TOKEN_PEPPER`, and `AUDIT_IP_HASH_SECRET` via `wrangler secret put` (values never printed). Provide explicit values with `SETUP_SESSION_SECRET`, `SETUP_AUTH_TOKEN_PEPPER`, or `SETUP_AUDIT_IP_HASH_SECRET` to override generation.
+
+### Billing guard
+
+Setup stops if paid-enable flags are set (for example `SETUP_ENABLE_WORKERS_PAID=yes`). The default path provisions **free-tier** Workers, D1, KV, and R2 only.
 
 ## Dry run
 
@@ -113,7 +139,19 @@ Dry run prints `[plan]` lines for each step, does **not** call mutating Wrangler
 Dry run complete. No resources were created or modified.
 ```
 
-Use dry run to validate credentials and see what a full run would do.
+Use dry run to validate credentials and see what a full run would do. Dry run includes optional Resend/Stripe **plans** when env vars are set.
+
+## Teardown
+
+```bash
+pnpm run teardown                  # list resources created by setup (no deletes)
+pnpm run teardown -- --dry-run     # plan purge actions
+pnpm run teardown -- --purge       # delete D1, KV, R2 (and optional Stripe webhook when configured)
+```
+
+`--purge` requires typing the Worker name interactively, or `SETUP_TEARDOWN_PURGE_CONFIRM=yes` in non-interactive mode. Custom-domain targets may require `SETUP_ALLOW_LIVE_TEARDOWN=yes`. The Worker script itself is not deleted automatically; undeploy with `wrangler delete` if needed.
+
+Optional Stripe webhook removal: set `SETUP_STRIPE_SECRET_KEY` and `SETUP_STRIPE_WEBHOOK_ID` when running teardown with `--purge`.
 
 ## Re-running setup
 

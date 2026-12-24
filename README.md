@@ -39,9 +39,15 @@ npx wrangler login
 pnpm run setup
 ```
 
-Setup is interactive by default: it confirms before deploying to Workers (free tier). For a plan with no changes, use `pnpm run setup -- --dry-run`.
+Setup is interactive by default: it confirms before deploying to Workers (free tier).
 
-**Detailed steps, token scopes, troubleshooting, and re-runs:** [`docs/setup.md`](docs/setup.md).
+```bash
+pnpm run setup -- --dry-run              # plan only — no API changes
+pnpm run setup -- --non-interactive      # CI/staging (env vars below)
+pnpm run setup -- --rotate-secrets       # rotate SESSION_SECRET, AUTH_TOKEN_PEPPER, AUDIT_IP_HASH_SECRET
+```
+
+**Detailed steps, token scopes, optional Resend/Stripe, teardown, and re-runs:** [`docs/setup.md`](docs/setup.md).
 
 ### Minimum API token permissions
 
@@ -63,9 +69,10 @@ Create or edit tokens in the [Cloudflare API Tokens dashboard](https://dash.clou
 |-----------|-------------------|
 | Find-or-create D1, KV, and R2; writes IDs into `wrangler.jsonc` | Demo or seeded admin user (there is **no** demo admin) |
 | Apply pending SQL in `migrations/` to **remote** D1 | Local schema/seed (`pnpm run dev` path below) |
-| Store `SESSION_SECRET` on the Worker | `RESEND_API_KEY` or other optional secrets |
-| Optional build + deploy after your confirmation | Custom domains, billing upgrades, or non–free-tier add-ons |
-| Bootstrap **first admin** (prompt or env vars) | Running production seed data |
+| Store signing/session secrets on the Worker (`SESSION_SECRET`, `AUTH_TOKEN_PEPPER`, `AUDIT_IP_HASH_SECRET`) | Custom domains or paid Cloudflare add-ons (billing guard stops paid flags) |
+| Optional **Resend** (`SETUP_RESEND_API_KEY`, domain DNS steps) and **Stripe test-mode** (`SETUP_STRIPE_SECRET_KEY`, webhook find-or-create) | Live Stripe keys without `SETUP_STRIPE_ALLOW_LIVE=true` |
+| Optional build + deploy after your confirmation (`SETUP_CONFIRM_DEPLOY=yes` in CI) | Running production seed data |
+| Bootstrap **first admin** (prompt or env vars) | |
 
 Setup is **safe to re-run**: existing resources are reused; only pending migrations are applied. If the token is missing a permission, the CLI reports a **`MissingScopeError`** naming the scope — see [`docs/setup.md`](docs/setup.md).
 
@@ -115,6 +122,7 @@ All demo marketing copy, logos, footer links, and social URLs live in **one file
 | `pnpm test` | Vitest (security, setup, branding) |
 | `pnpm run test:e2e` | Playwright smoke tests |
 | `pnpm run setup` | Cloudflare provisioning and optional deploy |
+| `pnpm run teardown` | List setup resources; `pnpm run teardown -- --purge` deletes D1/KV/R2 (with confirmation) |
 | `pnpm run deploy` | `pnpm run build && wrangler deploy` |
 | `pnpm run db:bundle-schema` | Bundle `schema/tables` → `schema.sql` |
 

@@ -16,6 +16,7 @@
 		"docs:data-model": "node scripts/generate-data-model-doc.mjs",
 		"docs:data-model:check": "node scripts/generate-data-model-doc.mjs --check",
 		"setup": "node scripts/setup/run.mjs",
+		"teardown": "node scripts/teardown/run.mjs",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"docs:permissions": "tsx scripts/generate-permissions-doc.ts",
