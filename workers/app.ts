@@ -7,6 +7,7 @@ import { runMembershipLapseCron } from "../app/lib/membership/status.server";
 import { runEventRemindersCron } from "../app/lib/events/event-reminders.server";
 import { runForumReplyNotificationsCron } from "../app/lib/forum/notifications.server";
 import { runCampaignDeliveryCron } from "../app/lib/comms/campaign-delivery.server";
+import { runRetentionPurgeCron } from "../app/lib/gdpr/retention.server";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -40,6 +41,7 @@ export default {
           env,
           baseUrl: renewBaseUrl,
         });
+        await runRetentionPurgeCron(env.DB);
       })(),
     );
   },

@@ -35,6 +35,8 @@ const secondaryNavigation: NavItem[] = [
   { name: "Approvals", href: "/dashboard/approvals", icon: ShieldCheckIcon },
   { name: "Site admins", href: "/dashboard/admins", icon: ShieldCheckIcon },
   { name: "Pages", href: "/dashboard/page", icon: CreditCardIcon },
+  { name: "Public navigation", href: "/dashboard/site-navigation", icon: CreditCardIcon },
+  { name: "GDPR & retention", href: "/dashboard/gdpr", icon: ShieldCheckIcon },
 ];
 
 function classNames(...classes: (string | false | undefined)[]) {

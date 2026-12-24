@@ -277,6 +277,56 @@ export default function DashboardProfile({ loaderData }: Route.ComponentProps) {
 					</button>
 				</Form>
 
+				<section className="space-y-4 border-t border-gray-200 pt-8">
+					<h3 className="text-sm font-semibold text-gray-900">Your personal data (GDPR)</h3>
+					<p className="text-sm text-gray-600">
+						Download everything we store about you, or request permanent account deletion (reviewed
+						by site admins).
+					</p>
+					<div className="flex flex-wrap gap-3">
+						<a
+							href="/api/gdpr/export?format=json"
+							className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-gray-300 hover:bg-gray-50"
+						>
+							Download JSON
+						</a>
+						<a
+							href="/api/gdpr/export?format=csv"
+							className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-gray-300 hover:bg-gray-50"
+						>
+							Download CSV
+						</a>
+					</div>
+					<Form
+						method="post"
+						action="/api/gdpr/delete-request"
+						className="mt-4 max-w-md space-y-3 rounded-md border border-red-100 bg-red-50 p-4"
+						onSubmit={(e) => {
+							const ok = window.confirm(
+								"Request account deletion? Site admins must approve before data is removed.",
+							);
+							if (!ok) e.preventDefault();
+						}}
+					>
+						<p className="text-sm font-medium text-red-900">Delete my account</p>
+						<label className="block text-sm text-red-800">
+							Type DELETE to confirm
+							<input
+								name="confirm"
+								required
+								className="mt-1 block w-full rounded-md border-red-200 shadow-sm"
+								autoComplete="off"
+							/>
+						</label>
+						<button
+							type="submit"
+							className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500"
+						>
+							Submit deletion request
+						</button>
+					</Form>
+				</section>
+
 				<Form method="post" className="space-y-3 border-t border-gray-200 pt-8">
 					<input type="hidden" name="intent" value="consent" />
 					<h3 className="text-sm font-semibold text-gray-900">Email preferences</h3>

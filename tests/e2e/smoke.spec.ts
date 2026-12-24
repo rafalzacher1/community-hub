@@ -90,4 +90,14 @@ test.describe("public pages smoke", () => {
     });
     expect(res.status()).toBe(401);
   });
+
+  test("GDPR data export requires auth", async ({ request }) => {
+    const res = await request.get("/api/gdpr/export", { maxRedirects: 0 });
+    expect([302, 303, 307, 401]).toContain(res.status());
+  });
+
+  test("unknown CMS page returns 404", async ({ page }) => {
+    const res = await page.goto("/p/not-a-real-slug-m10");
+    expect(res?.status()).toBe(404);
+  });
 });

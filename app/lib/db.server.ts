@@ -903,13 +903,19 @@ export function updateUser(db: D1Database, id: number, row: UpdateUserRow): Prom
 }
 
 function rowToPage(r: Record<string, unknown>): Page {
-  const status = r.status != null ? String(r.status) : null;
+  const raw = r.status != null ? String(r.status) : null;
+  const status =
+    raw === "active" || raw === "published"
+      ? "published"
+      : raw === "draft"
+        ? "draft"
+        : raw;
   return {
     id: Number(r.id),
     slug: String(r.slug),
     title: String(r.title),
     content: r.content != null ? String(r.content) : null,
-    status: status === "published" || status === "active" ? "active" : status,
+    status,
     visibility: r.visibility != null ? String(r.visibility) : "public",
     publishedAt: r.published_at != null ? String(r.published_at) : null,
     createdAt: r.created_at != null ? String(r.created_at) : null,
@@ -918,7 +924,7 @@ function rowToPage(r: Record<string, unknown>): Page {
 
 export function getPageBySlug(db: D1Database, slug: string): Promise<Page | null> {
   return db
-    .prepare("SELECT * FROM pages WHERE slug = ? AND status IN ('published', 'active')")
+    .prepare("SELECT * FROM pages WHERE slug = ?")
     .bind(slug)
     .first<Record<string, unknown>>()
     .then((r) => (r ? rowToPage(r) : null));
@@ -936,26 +942,57 @@ export function createPage(
   row: { title: string; slug: string; content?: string | null; status?: string }
 ): Promise<{ lastInsertRowid: string }> {
   const now = new Date().toISOString();
-  const status = row.status === "active" ? "published" : row.status ?? "published";
+  const status =
+    row.status === "published" || row.status === "active"
+      ? "published"
+      : "draft";
+  const publishedAt = status === "published" ? now : null;
   const stmt = db
     .prepare(
       `INSERT INTO pages (title, slug, content, status, visibility, published_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'public', ?, ?, ?)`
     )
-    .bind(row.title, row.slug, row.content ?? null, status, now, now, now);
+    .bind(row.title, row.slug, row.content ?? null, status, publishedAt, now, now);
   return stmt.run().then((r: D1Result) => ({ lastInsertRowid: String(r.meta.last_row_id ?? 0) }));
 }
 
 export function updatePageBySlug(
   db: D1Database,
   oldSlug: string,
-  updates: { title: string; slug: string }
+  updates: {
+    title: string;
+    slug: string;
+    content?: string | null;
+    status?: "draft" | "published";
+  }
 ): Promise<boolean> {
+  const now = new Date().toISOString();
+  const status = updates.status;
+  if (status === "published") {
+    return db
+      .prepare(
+        `UPDATE pages SET title = ?, slug = ?, content = COALESCE(?, content),
+          status = 'published', published_at = COALESCE(published_at, ?), updated_at = ? WHERE slug = ?`,
+      )
+      .bind(updates.title, updates.slug, updates.content ?? null, now, now, oldSlug)
+      .run()
+      .then((r: D1Result) => (r.meta.changes ?? 0) > 0);
+  }
+  if (status === "draft") {
+    return db
+      .prepare(
+        `UPDATE pages SET title = ?, slug = ?, content = COALESCE(?, content),
+          status = 'draft', updated_at = ? WHERE slug = ?`,
+      )
+      .bind(updates.title, updates.slug, updates.content ?? null, now, oldSlug)
+      .run()
+      .then((r: D1Result) => (r.meta.changes ?? 0) > 0);
+  }
   return db
     .prepare(
-      `UPDATE pages SET title = ?, slug = ?, updated_at = ? WHERE slug = ?`
+      `UPDATE pages SET title = ?, slug = ?, content = COALESCE(?, content), updated_at = ? WHERE slug = ?`,
     )
-    .bind(updates.title, updates.slug, new Date().toISOString(), oldSlug)
+    .bind(updates.title, updates.slug, updates.content ?? null, now, oldSlug)
     .run()
     .then((r: D1Result) => (r.meta.changes ?? 0) > 0);
 }

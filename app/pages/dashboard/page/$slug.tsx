@@ -97,6 +97,8 @@ export function PageForm({ slug, initialPage, currentUser = null }: PageFormProp
       setNewSlug(initialPage.slug);
       setNewTitle(initialPage.title);
       lastTitleFromSlugRef.current = initialPage.title;
+      setPageContent(initialPage.content ?? "");
+      setEnabled(initialPage.status === "published");
     }
   }, [initialPage]);
 
@@ -151,7 +153,12 @@ export function PageForm({ slug, initialPage, currentUser = null }: PageFormProp
       const response = await fetch(endpoint, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: newTitle, slug: newSlug, content: pageContent }),
+        body: JSON.stringify({
+          title: newTitle,
+          slug: newSlug,
+          content: pageContent,
+          status: enabled ? "published" : "draft",
+        }),
       });
       if (!response.ok) {
         const errorData = (await response.json()) as ApiErrorBody;

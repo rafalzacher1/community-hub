@@ -29,7 +29,12 @@ export async function listPages(db: D1Database | null | undefined): Promise<Page
   }
 }
 
-export type CreatePageInput = { title: string; slug: string; content?: string | null };
+export type CreatePageInput = {
+  title: string;
+  slug: string;
+  content?: string | null;
+  status?: "draft" | "published";
+};
 
 export type CreatePageResult =
   | { ok: true; pageId: number }
@@ -54,12 +59,17 @@ export async function createPage(
     title,
     slug,
     content: input.content ?? "",
-    status: "active",
+    status: input.status ?? "draft",
   });
   return { ok: true, pageId: Number(result.lastInsertRowid) };
 }
 
-export type UpdatePageInput = { title: string; slug: string };
+export type UpdatePageInput = {
+  title: string;
+  slug: string;
+  content?: string | null;
+  status?: "draft" | "published";
+};
 
 export type UpdatePageResult = { ok: true } | { ok: false; error: string };
 
@@ -83,7 +93,12 @@ export async function updatePage(
     return { ok: false, error: "Slug already exists" };
   }
 
-  const updated = await dbUpdatePageBySlug(db, oldSlug, { title, slug: newSlug });
+  const updated = await dbUpdatePageBySlug(db, oldSlug, {
+    title,
+    slug: newSlug,
+    content: input.content,
+    status: input.status,
+  });
   if (!updated) {
     return { ok: false, error: "Page not found or no changes made" };
   }
