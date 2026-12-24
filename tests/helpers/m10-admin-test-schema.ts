@@ -13,7 +13,9 @@ export function applyM10AdminTestSchema(sqlite: DatabaseSync): void {
       site_role TEXT NOT NULL DEFAULT 'member',
       account_status TEXT NOT NULL DEFAULT 'active',
       deleted_at TEXT,
-      created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
+      email_verified_at TEXT,
+      created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
+      updated_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
     );
     CREATE TABLE membership_types (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,7 +52,8 @@ export function applyM10AdminTestSchema(sqlite: DatabaseSync): void {
       to_status TEXT NOT NULL,
       reason TEXT NOT NULL,
       actor_id INTEGER,
-      at TEXT NOT NULL
+      at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
     );
     CREATE TABLE groups (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +68,8 @@ export function applyM10AdminTestSchema(sqlite: DatabaseSync): void {
       role TEXT NOT NULL DEFAULT 'member',
       status TEXT NOT NULL DEFAULT 'active',
       joined_at TEXT,
-      updated_at TEXT
+      created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
+      updated_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
     );
     CREATE TABLE events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,7 +119,13 @@ export function applyM10AdminTestSchema(sqlite: DatabaseSync): void {
       key TEXT NOT NULL,
       label TEXT NOT NULL,
       type TEXT NOT NULL,
-      sort_order INTEGER NOT NULL DEFAULT 0
+      options_json TEXT,
+      required INTEGER NOT NULL DEFAULT 0,
+      visibility TEXT NOT NULL DEFAULT 'member',
+      membership_type_id INTEGER,
+      context_id INTEGER,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      archived_at TEXT
     );
     CREATE TABLE custom_field_values (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

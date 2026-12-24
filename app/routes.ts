@@ -90,6 +90,8 @@ export default [
     route("upcoming-events", "pages/dashboard/upcoming-events/route.tsx"),
     route("directory", "pages/dashboard/directory/route.tsx"),
     route("members", "pages/dashboard/members/route.tsx"),
+    route("members/import", "pages/dashboard/members/import/route.tsx"),
+    route("members/export", "pages/dashboard/members/export/route.tsx"),
     route("members/:id", "pages/dashboard/members/$id.tsx"),
     route("audit-log", "pages/dashboard/audit-log/route.tsx"),
     route("custom-fields", "pages/dashboard/custom-fields/route.tsx"),

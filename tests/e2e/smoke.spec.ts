@@ -74,6 +74,16 @@ test.describe("public pages smoke", () => {
     expect(res.status()).toBe(401);
   });
 
+  test("member CSV export requires auth", async ({ request }) => {
+    const res = await request.get("/dashboard/members/export", { maxRedirects: 0 });
+    expect([302, 303, 307, 401]).toContain(res.status());
+  });
+
+  test("member CSV import page requires auth", async ({ request }) => {
+    const res = await request.get("/dashboard/members/import", { maxRedirects: 0 });
+    expect([302, 303, 307, 401]).toContain(res.status());
+  });
+
   test("admin members API requires auth", async ({ request }) => {
     const res = await request.get("/api/admin/members.data", {
       headers: { Accept: "application/json" },
