@@ -44,6 +44,7 @@ const ROUTE_CAN_MARKERS = [
 	"requireCanDashboard",
 	"requireMembersAreaDashboard",
 	"requireGroupManageBySlug",
+	"requireSiteOrGroupAdminAction",
 ] as const;
 
 export function routeUsesCanGuard(source: string): boolean {
@@ -164,6 +165,29 @@ export async function requireCanSession(
 		throw jsonError("Forbidden", 403);
 	}
 	return { dbUser, permissionUser: perm };
+}
+
+/** Site admin or group admin (any admin group) for grp-scoped comms actions. */
+export async function requireSiteOrGroupAdminAction(
+	request: Request,
+	context: DbSessionContext,
+	action: PermissionAction,
+	failure: Response = jsonError("Unauthorized", 401),
+): Promise<CanSessionResult> {
+	const dbUser = await loadDbUser(request, context);
+	if (!dbUser) throw failure;
+	const permissionUser = await buildPermissionUser(context.cloudflare.env.DB, dbUser);
+	const base: PermissionResource = { ownerId: dbUser.id };
+	if (can(permissionUser, action, base)) {
+		return { dbUser, permissionUser };
+	}
+	for (const [groupId, role] of Object.entries(permissionUser.group_roles)) {
+		if (role !== "admin") continue;
+		if (can(permissionUser, action, { ...base, groupId })) {
+			return { dbUser, permissionUser };
+		}
+	}
+	throw jsonError("Forbidden", 403);
 }
 
 export async function requireCanDashboard(

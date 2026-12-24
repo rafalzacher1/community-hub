@@ -14,6 +14,8 @@ export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
 	"pages/team.tsx",
 	"pages/404.tsx",
 	"pages/verify-email.tsx",
+	"pages/newsletter/confirm.tsx",
+	"pages/email/unsubscribe.tsx",
 	"pages/awaiting-verification.tsx",
 	"pages/application-pending.tsx",
 	"pages/groups/route.tsx",

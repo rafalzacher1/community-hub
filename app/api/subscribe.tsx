@@ -33,10 +33,8 @@ export async function action({ context, request }: Route.ActionArgs) {
       formData.get("email") ?? formData.get("email-address") ?? ""
     ).trim();
   }
-  const env = context.cloudflare.env as { DB: D1Database; RESEND_API_KEY?: string };
-  const result = await subscribeEmail(env.DB, email, {
-    resendApiKey: env.RESEND_API_KEY,
-  });
+  const env = context.cloudflare.env;
+  const result = await subscribeEmail(env.DB, email, request, env);
   if (!result.ok) return jsonResponse({ message: result.error }, 400);
   return jsonMessage(result.message, 201);
 }
