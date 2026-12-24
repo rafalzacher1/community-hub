@@ -73,4 +73,11 @@ test.describe("public pages smoke", () => {
     });
     expect(res.status()).toBe(401);
   });
+
+  test("admin members API requires auth", async ({ request }) => {
+    const res = await request.get("/api/admin/members.data", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(401);
+  });
 });

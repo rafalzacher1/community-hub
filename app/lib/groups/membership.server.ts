@@ -301,7 +301,7 @@ export async function countActiveGroupAdmins(
 	return Number(row?.n ?? 0);
 }
 
-async function isLastActiveGroupAdmin(
+export async function isLastActiveGroupAdmin(
 	db: D1Database,
 	groupId: number,
 	targetMemberId: number,

@@ -57,6 +57,8 @@ export const AuditAction = {
   SEGMENT_CREATED: "segment.created",
   SEGMENT_UPDATED: "segment.updated",
   SEGMENT_DELETED: "segment.deleted",
+  MEMBER_BULK_ACTION: "member.bulk_action",
+  AUDIT_LOG_EXPORTED: "audit_log.exported",
   PAYMENT_REFUNDED: "payment.refunded",
 } as const;
 

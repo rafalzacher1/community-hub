@@ -24,6 +24,8 @@ const secondaryNavigation: NavItem[] = [
   { name: "Manage events", href: "/dashboard/events", icon: CreditCardIcon },
   { name: "Groups (admin)", href: "/dashboard/groups", icon: UsersIcon },
   { name: "Directory", href: "/dashboard/directory", icon: UsersIcon },
+  { name: "Admin members", href: "/dashboard/members", icon: UsersIcon },
+  { name: "Audit log", href: "/dashboard/audit-log", icon: ShieldCheckIcon },
   { name: "Custom fields", href: "/dashboard/custom-fields", icon: ShieldCheckIcon },
   { name: "Mail", href: "/dashboard/mail", icon: CreditCardIcon },
   { name: "Campaigns", href: "/dashboard/campaigns", icon: CreditCardIcon },
