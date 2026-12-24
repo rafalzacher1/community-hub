@@ -116,7 +116,7 @@ export default function DashboardSegmentsPage() {
 					>
 						Preview count
 					</button>
-					{actionData && "preview" in actionData ? (
+					{actionData && "preview" in actionData && actionData.preview ? (
 						<p className="text-sm text-gray-900">
 							{actionData.preview.total} recipients ({actionData.preview.members} members,{" "}
 							{actionData.preview.subscribers} subscribers)
