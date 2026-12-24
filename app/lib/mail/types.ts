@@ -4,6 +4,7 @@ export type OutboundEmail = {
 	text: string;
 	html?: string;
 	category?: string;
+	headers?: Record<string, string>;
 };
 
 export type MailSendResult =

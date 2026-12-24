@@ -26,6 +26,7 @@ const secondaryNavigation: NavItem[] = [
   { name: "Directory", href: "/dashboard/directory", icon: UsersIcon },
   { name: "Custom fields", href: "/dashboard/custom-fields", icon: ShieldCheckIcon },
   { name: "Mail", href: "/dashboard/mail", icon: CreditCardIcon },
+  { name: "Campaigns", href: "/dashboard/campaigns", icon: CreditCardIcon },
   { name: "Reminder templates", href: "/dashboard/reminder-templates", icon: CreditCardIcon },
   { name: "Renewal email log", href: "/dashboard/renewal-reminder-log", icon: CreditCardIcon },
   { name: "Users", href: "/dashboard/users", icon: UsersIcon },

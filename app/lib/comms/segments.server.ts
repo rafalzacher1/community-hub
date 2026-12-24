@@ -144,6 +144,10 @@ function buildMemberSegmentSql(rules: SegmentRules): SegmentSqlParts {
 		binds.push(cf.fieldId, cf.value);
 	}
 
+	where.push(
+		`LOWER(m.email) NOT IN (SELECT email FROM email_suppressions)`,
+	);
+
 	return {
 		from: "members m",
 		where: where.join(" AND "),
@@ -171,6 +175,7 @@ export async function countSegmentRecipients(
 			.prepare(
 				`SELECT COUNT(*) AS c FROM subscribers s
          WHERE s.confirmed_at IS NOT NULL AND s.unsubscribed_at IS NULL
+           AND LOWER(s.email) NOT IN (SELECT email FROM email_suppressions)
            AND s.email NOT IN (
              SELECT LOWER(m.email) FROM members m WHERE ${where}
            )`,
@@ -191,6 +196,27 @@ export async function listSegmentMemberIds(
 	const { from, where, binds } = buildMemberSegmentSql(rules);
 	const res = await db
 		.prepare(`SELECT m.id AS id FROM ${from} WHERE ${where}`)
+		.bind(...binds)
+		.all<{ id: number }>();
+	return (res.results ?? []).map((r) => Number(r.id));
+}
+
+/** Same filters as countSegmentRecipients (newsletter list minus overlapping members). */
+export async function listSegmentSubscriberIds(
+	db: D1Database,
+	rules: SegmentRules,
+): Promise<number[]> {
+	if (!rules.includeNewsletterSubscribers) return [];
+	const { where, binds } = buildMemberSegmentSql(rules);
+	const res = await db
+		.prepare(
+			`SELECT s.id AS id FROM subscribers s
+       WHERE s.confirmed_at IS NOT NULL AND s.unsubscribed_at IS NULL
+         AND LOWER(s.email) NOT IN (SELECT email FROM email_suppressions)
+         AND s.email NOT IN (
+           SELECT LOWER(m.email) FROM members m WHERE ${where}
+         )`,
+		)
 		.bind(...binds)
 		.all<{ id: number }>();
 	return (res.results ?? []).map((r) => Number(r.id));
