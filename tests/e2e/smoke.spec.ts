@@ -37,6 +37,21 @@ test.describe("public pages smoke", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("public announcements API responds", async ({ request }) => {
+    const res = await request.get("/api/announcements.data?scope=public", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("items");
+  });
+
+  test("email unsubscribe page without token shows error state", async ({ page }) => {
+    await page.goto("/email/unsubscribe");
+    await expect(page.getByRole("heading", { name: /unsubscribe/i })).toBeVisible();
+    await expect(page.getByText(/invalid or has expired/i)).toBeVisible();
+  });
+
   test("forum moderation API requires auth", async ({ request }) => {
     const res = await request.get("/api/forum/moderation.data", {
       headers: { Accept: "application/json" },

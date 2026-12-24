@@ -1,4 +1,10 @@
 import type { Route } from "./+types/home";
+import { allowPublicContent, loadOptionalCanSession, type DbSessionContext } from "../lib/auth.server";
+import {
+	listActiveAnnouncements,
+	loadAnnouncementViewerContext,
+} from "../lib/comms/announcements.server";
+import { AnnouncementsPanel } from "../components/AnnouncementsPanel";
 import {
   FingerPrintIcon,
   ArrowPathIcon,
@@ -12,6 +18,15 @@ import { siteConfig } from "../config/site";
 
 const FEATURE_ICONS = [FingerPrintIcon, ArrowPathIcon, CloudArrowUpIcon, LockClosedIcon];
 
+export async function loader({ context, request }: Route.LoaderArgs) {
+	allowPublicContent("view_public");
+	const db = context.cloudflare.env.DB;
+	const session = await loadOptionalCanSession(request, context as DbSessionContext);
+	const viewer = await loadAnnouncementViewerContext(db, session?.permissionUser ?? null);
+	const announcements = await listActiveAnnouncements(db, viewer, "public");
+	return { announcements };
+}
+
 export function meta() {
   return [
     { title: siteConfig.name },
@@ -23,11 +38,18 @@ function classNames(...classes: (string | boolean | undefined)[]): string {
   return classes.filter(Boolean).join(" ");
 }
 
-export default function Home(_props: Route.ComponentProps) {
+export default function Home({ loaderData }: Route.ComponentProps) {
   const { hero, featuresSection, features, membershipTiers, faqs, colors } = siteConfig;
 
   return (
     <>
+      {loaderData.announcements?.length ? (
+        <div className="border-b border-gray-200 bg-amber-50 px-6 py-4">
+          <div className="mx-auto max-w-7xl">
+            <AnnouncementsPanel items={loaderData.announcements} />
+          </div>
+        </div>
+      ) : null}
       <div className="bg-white">
         <div
           className="relative isolate px-6 pt-14 lg:px-8 bg-cover bg-center min-h-[70vh]"

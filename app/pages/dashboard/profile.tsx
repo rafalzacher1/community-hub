@@ -13,6 +13,11 @@ import {
 	recordMarketingConsent,
 } from "../../lib/consents.server";
 import { ProfilePhotoUpload } from "./profile/ProfilePhotoUpload";
+import {
+	listActiveAnnouncements,
+	loadAnnouncementViewerContext,
+} from "../../lib/comms/announcements.server";
+import { AnnouncementsPanel } from "../../components/AnnouncementsPanel";
 
 export function meta() {
 	return [{ title: "My profile" }];
@@ -32,7 +37,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 		dbUser.id,
 	);
 	const marketing = await getLatestMarketingConsent(db, dbUser.id);
-	return { profile, marketing };
+	const viewer = await loadAnnouncementViewerContext(db, permissionUser);
+	const announcements = await listActiveAnnouncements(db, viewer, "dashboard");
+	return { profile, marketing, announcements };
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
@@ -91,7 +98,7 @@ export default function DashboardProfile({ loaderData }: Route.ComponentProps) {
 	const actionData = useActionData<typeof action>();
 	const navigation = useNavigation();
 	const saving = navigation.state !== "idle";
-	const { profile, marketing } = loaderData;
+	const { profile, marketing, announcements } = loaderData;
 	if (!profile) {
 		return <p className="p-8 text-sm text-gray-600">Profile unavailable.</p>;
 	}
@@ -108,8 +115,17 @@ export default function DashboardProfile({ loaderData }: Route.ComponentProps) {
 						<Link className="text-indigo-600 hover:text-indigo-500" to="/dashboard/membership">
 							Manage membership & renewal →
 						</Link>
+						{" · "}
+						<Link
+							className="text-indigo-600 hover:text-indigo-500"
+							to="/dashboard/email-preferences"
+						>
+							Email preferences →
+						</Link>
 					</p>
 				</div>
+
+				{announcements?.length ? <AnnouncementsPanel items={announcements} /> : null}
 
 				{actionData?.message ? (
 					<p className="text-sm text-green-700" role="status">

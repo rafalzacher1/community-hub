@@ -48,6 +48,12 @@ export const AuditAction = {
   GROUP_MEMBER_BULK_ADDED: "group.member_bulk_added",
   FORUM_POST_REPORTED: "forum.post_reported",
   FORUM_MODERATION_ACTION: "forum.moderation_action",
+  ANNOUNCEMENT_CREATED: "announcement.created",
+  ANNOUNCEMENT_UPDATED: "announcement.updated",
+  ANNOUNCEMENT_DELETED: "announcement.deleted",
+  SEGMENT_CREATED: "segment.created",
+  SEGMENT_UPDATED: "segment.updated",
+  SEGMENT_DELETED: "segment.deleted",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
