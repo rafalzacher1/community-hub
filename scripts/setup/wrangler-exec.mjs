@@ -7,7 +7,7 @@ import { throwIfMissingScope } from "./errors.mjs";
 
 /**
  * @param {string[]} args
- * @param {{ json?: boolean }} [opts]
+ * @param {{ json?: boolean, stdin?: string }} [opts]
  * @returns {ExecResult}
  */
 export function defaultWranglerRun(args, opts = {}) {
@@ -18,6 +18,7 @@ export function defaultWranglerRun(args, opts = {}) {
   const result = spawnSync("pnpm", ["exec", ...full], {
     encoding: "utf-8",
     env: process.env,
+    input: opts.stdin,
   });
   return {
     stdout: result.stdout ?? "",
@@ -114,11 +115,7 @@ export function createWranglerClient(run = defaultWranglerRun) {
     },
     secretPut(name, value, { dryRun }) {
       if (dryRun) return;
-      const r = spawnSync("pnpm", ["exec", "wrangler", "secret", "put", name], {
-        encoding: "utf-8",
-        input: value,
-        env: process.env,
-      });
+      const r = run(["secret", "put", name], { stdin: value });
       if (r.status !== 0) {
         throwIfMissingScope(r.stderr ?? "", "Workers Scripts Edit");
         throw new Error(r.stderr || `wrangler secret put ${name} failed`);
@@ -134,6 +131,30 @@ export function createWranglerClient(run = defaultWranglerRun) {
         throw new Error(r.stderr || "wrangler deploy failed");
       }
       return r;
+    },
+    d1Delete(name) {
+      const r = run(["d1", "delete", name]);
+      if (r.status !== 0) {
+        throwIfMissingScope(r.stderr, "D1 Edit");
+        throw new Error(r.stderr || `wrangler d1 delete ${name} failed`);
+      }
+      return true;
+    },
+    kvDelete(id) {
+      const r = run(["kv", "namespace", "delete", "--namespace-id", id]);
+      if (r.status !== 0) {
+        throwIfMissingScope(r.stderr, "Workers KV Storage Edit");
+        throw new Error(r.stderr || "wrangler kv namespace delete failed");
+      }
+      return true;
+    },
+    r2Delete(name) {
+      const r = run(["r2", "bucket", "delete", name]);
+      if (r.status !== 0) {
+        throwIfMissingScope(r.stderr, "Workers R2 Storage Edit");
+        throw new Error(r.stderr || `wrangler r2 bucket delete ${name} failed`);
+      }
+      return true;
     },
   };
 }
