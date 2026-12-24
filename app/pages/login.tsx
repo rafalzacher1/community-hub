@@ -49,9 +49,9 @@ export default function LoginPage(_props: Route.ComponentProps) {
           src="/img/common/black_logo.png"
           className="mx-auto h-20 w-auto"
         />
-        <h2 className="mt-6 text-center text-2xl font-bold leading-9 tracking-tight text-gray-900">
+        <h1 className="mt-6 text-center text-2xl font-bold leading-9 tracking-tight text-gray-900">
           Sign in to your account
-        </h2>
+        </h1>
       </div>
 
       <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-[480px]">

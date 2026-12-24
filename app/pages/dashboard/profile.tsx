@@ -104,7 +104,7 @@ export default function DashboardProfile({ loaderData }: Route.ComponentProps) {
 	}
 
 	return (
-		<main className="px-4 py-16 sm:px-6 lg:flex-auto lg:px-0 lg:py-20">
+		<div className="px-4 py-16 sm:px-6 lg:flex-auto lg:px-0 lg:py-20">
 			<div className="mx-auto max-w-2xl space-y-10 lg:mx-0 lg:max-w-none">
 				<div>
 					<h2 className="text-base font-semibold text-gray-900">My profile</h2>
@@ -351,6 +351,6 @@ export default function DashboardProfile({ loaderData }: Route.ComponentProps) {
 					</button>
 				</Form>
 			</div>
-		</main>
+		</div>
 	);
 }
