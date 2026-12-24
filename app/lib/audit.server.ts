@@ -61,6 +61,11 @@ export const AuditAction = {
   MEMBER_CSV_IMPORTED: "member.csv_imported",
   MEMBER_CSV_EXPORTED: "member.csv_exported",
   AUDIT_LOG_EXPORTED: "audit_log.exported",
+  GDPR_DATA_EXPORTED: "gdpr.data_exported",
+  GDPR_DELETE_REQUESTED: "gdpr.delete_requested",
+  GDPR_DELETE_PROCESSED: "gdpr.delete_processed",
+  GDPR_RETENTION_PURGE: "gdpr.retention_purge",
+  NAVIGATION_UPDATED: "navigation.updated",
   PAYMENT_REFUNDED: "payment.refunded",
 } as const;
 

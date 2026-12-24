@@ -11,18 +11,22 @@ import { useLocation } from "react-router";
 import type { Route } from "./+types/root";
 import { getSession, type SessionContext } from "./lib/session.server";
 import { getSafeUserById } from "./lib/services/users.server";
+import { loadPublicNavigation } from "./lib/cms/public-pages.server";
 import PageLayout from "./components/Layout";
 import Error404 from "./components/Error404";
 import "./app.css";
 
 export async function loader({ context, request }: Route.LoaderArgs) {
   const session = await getSession(request, context as SessionContext);
-  if (!session) return { user: null };
-  const dbUser = await getSafeUserById(context.cloudflare.env.DB, Number(session.id));
+  const db = context.cloudflare.env.DB;
+  const publicNav = await loadPublicNavigation(db);
+  if (!session) return { user: null, publicNav };
+  const dbUser = await getSafeUserById(db, Number(session.id));
   if (!dbUser || dbUser.status === "suspended") {
-    return { user: null };
+    return { user: null, publicNav };
   }
   return {
+    publicNav,
     user: {
       id: String(dbUser.id),
       email: dbUser.email,

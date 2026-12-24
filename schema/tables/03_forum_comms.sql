@@ -78,6 +78,21 @@ CREATE TABLE IF NOT EXISTS segments (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS preference_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('newsletter_confirm', 'marketing_unsubscribe')),
+  token_hash TEXT NOT NULL,
+  member_id INTEGER REFERENCES members(id) ON DELETE CASCADE,
+  subscriber_id INTEGER REFERENCES subscribers(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_preference_tokens_hash ON preference_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_preference_tokens_email ON preference_tokens(email);
+
 CREATE TABLE IF NOT EXISTS subscribers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,

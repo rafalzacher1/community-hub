@@ -8,6 +8,7 @@ import {
 export default [
   index("pages/home.tsx"),
   route("about", "pages/about.tsx"),
+  route("p/:slug", "pages/p/$slug.tsx"),
   route("login", "pages/login.tsx"),
   route("register", "pages/register.tsx"),
   route("reset-password", "pages/reset-password.tsx"),
@@ -74,6 +75,8 @@ export default [
   route("api/admin/members", "api/admin.members.tsx"),
   route("api/member-photo/:memberId", "api/member-photo.$memberId.tsx"),
   route("api/logout", "api/logout.tsx"),
+  route("api/gdpr/export", "api/gdpr.export.tsx"),
+  route("api/gdpr/delete-request", "api/gdpr.delete-request.tsx"),
   route("dashboard", "components/DashboardLayout.tsx", [
     route("profile", "pages/dashboard/profile.tsx"),
     route("users", "pages/dashboard/users/route.tsx"),
@@ -94,6 +97,8 @@ export default [
     route("members/export", "pages/dashboard/members/export/route.tsx"),
     route("members/:id", "pages/dashboard/members/$id.tsx"),
     route("audit-log", "pages/dashboard/audit-log/route.tsx"),
+    route("gdpr", "pages/dashboard/gdpr/route.tsx"),
+    route("site-navigation", "pages/dashboard/site-navigation/route.tsx"),
     route("custom-fields", "pages/dashboard/custom-fields/route.tsx"),
     route("reminder-templates", "pages/dashboard/reminder-templates/route.tsx"),
     route("renewal-reminder-log", "pages/dashboard/renewal-reminder-log/route.tsx"),

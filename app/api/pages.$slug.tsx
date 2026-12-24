@@ -28,17 +28,25 @@ export async function action({ context, request, params }: Route.ActionArgs) {
   const env = readAuditEnv(context.cloudflare.env);
   const slug = params.slug;
   if (!slug) return jsonError("Missing slug", 400);
-  let body: { title?: string; slug?: string };
+  let body: { title?: string; slug?: string; content?: string; status?: string };
   try {
-    body = (await request.json()) as { title?: string; slug?: string };
+    body = (await request.json()) as {
+      title?: string;
+      slug?: string;
+      content?: string;
+      status?: string;
+    };
   } catch {
     return jsonError("Invalid JSON", 400);
   }
+  const statusRaw = body.status === "published" || body.status === "draft" ? body.status : undefined;
   const db = context.cloudflare.env.DB;
   const before = await getPageAuditSnapshot(db, slug);
   const result = await updatePage(db, slug, {
     title: String(body.title ?? ""),
     slug: String(body.slug ?? ""),
+    content: body.content,
+    status: statusRaw,
   });
   if (!result.ok) {
     const status = result.error.includes("not found") ? 404 : 400;

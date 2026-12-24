@@ -209,7 +209,11 @@ const navigation = {
 }
 
 export default function Example() {
-  const rootData = useRouteLoaderData('root') as { user?: { id: string; email: string } } | undefined;
+  const rootData = useRouteLoaderData('root') as {
+    user?: { id: string; email: string };
+    publicNav?: { label: string; href: string }[];
+  } | undefined;
+  const cmsNav = rootData?.publicNav ?? [];
   const isLoggedIn = rootData?.user != null;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -286,6 +290,16 @@ export default function Example() {
                       className="flex items-center text-sm font-medium text-white hover:text-white"
                     >
                       {item.name}
+                    </a>
+                  ))}
+                  {cmsNav.map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      className="flex items-center text-sm font-medium text-white hover:text-white"
+                      data-testid={`cms-nav-${item.label}`}
+                    >
+                      {item.label}
                     </a>
                   ))}
                 </div>

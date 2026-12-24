@@ -6,6 +6,7 @@
 export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
 	"pages/home.tsx",
 	"pages/about.tsx",
+	"pages/p/$slug.tsx",
 	"pages/forum/route.tsx",
 	"pages/forum/threads/$threadId.tsx",
 	"pages/groups/$slug/forum/route.tsx",

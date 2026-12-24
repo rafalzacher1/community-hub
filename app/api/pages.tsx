@@ -23,16 +23,24 @@ export async function action({ context, request }: Route.ActionArgs) {
     "site_admin_operations",
   );
   const env = readAuditEnv(context.cloudflare.env);
-  let body: { title?: string; slug?: string; content?: string };
+  let body: { title?: string; slug?: string; content?: string; status?: string };
   try {
-    body = (await request.json()) as { title?: string; slug?: string; content?: string };
+    body = (await request.json()) as {
+      title?: string;
+      slug?: string;
+      content?: string;
+      status?: string;
+    };
   } catch {
     return jsonError("Invalid JSON", 400);
   }
+  const status =
+    body.status === "published" || body.status === "draft" ? body.status : "draft";
   const result = await createPage(context.cloudflare.env.DB, {
     title: String(body.title ?? ""),
     slug: String(body.slug ?? ""),
     content: body.content ?? null,
+    status,
   });
   if (!result.ok) return jsonError(result.error, 400);
   const slug = String(body.slug ?? "").trim();

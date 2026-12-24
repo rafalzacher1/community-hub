@@ -27,6 +27,7 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `thread_follows` | id, thread_id, member_id, notify, created_at |
 | `announcements` | id, title, body_md, audience_json, pinned, published_at, expires_at, created_by, created_at, updated_at |
 | `segments` | id, name, rules_json, created_by, created_at, updated_at |
+| `preference_tokens` | id, kind, token_hash, member_id, subscriber_id, email, expires_at, used_at, created_at |
 | `subscribers` | id, email, confirmed_at, unsubscribed_at, created_at, updated_at |
 | `campaigns` | id, subject, body_md, body_html, category, segment_id, audience_json, status, scheduled_at, send_confirmed_recipient_count, send_confirmed_at, created_by (+2 more) |
 | `deliveries` | id, campaign_id, member_id, subscriber_id, status, provider_message_id, sent_at, last_error, created_at |
