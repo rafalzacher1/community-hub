@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS groups (
   visibility TEXT NOT NULL DEFAULT 'members' CHECK (visibility IN ('public', 'members')),
   join_policy TEXT NOT NULL DEFAULT 'open' CHECK (join_policy IN ('open', 'request', 'invite')),
   parent_group_id INTEGER REFERENCES groups(id),
-  forum_enabled INTEGER NOT NULL DEFAULT 1,
+  forum_enabled INTEGER NOT NULL DEFAULT 0,
   archived_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))

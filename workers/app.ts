@@ -5,6 +5,7 @@ import {
 } from "../app/lib/membership/reminders.server";
 import { runMembershipLapseCron } from "../app/lib/membership/status.server";
 import { runEventRemindersCron } from "../app/lib/events/event-reminders.server";
+import { runForumReplyNotificationsCron } from "../app/lib/forum/notifications.server";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -33,6 +34,7 @@ export default {
         await runRenewalRemindersCron(env.DB, { renewBaseUrl });
         await runMembershipLapseCron(env.DB);
         await runEventRemindersCron(env.DB, { baseUrl: renewBaseUrl });
+        await runForumReplyNotificationsCron(env.DB, { baseUrl: renewBaseUrl });
       })(),
     );
   },

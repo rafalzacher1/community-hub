@@ -26,7 +26,7 @@ function mapGroupRow(
 		joinPolicy: String(row.join_policy) as GroupJoinPolicy,
 		parentGroupId:
 			row.parent_group_id != null ? Number(row.parent_group_id) : null,
-		forumEnabled: Boolean(Number(row.forum_enabled ?? 1)),
+		forumEnabled: Boolean(Number(row.forum_enabled ?? 0)),
 		archivedAt: row.archived_at != null ? String(row.archived_at) : null,
 		createdAt: String(row.created_at),
 		updatedAt: String(row.updated_at),
@@ -153,7 +153,7 @@ export async function createGroup(
 			input.visibility,
 			input.joinPolicy,
 			input.parentGroupId ?? null,
-			input.forumEnabled === false ? 0 : 1,
+			input.forumEnabled === true ? 1 : 0,
 			now,
 			now,
 		)
@@ -190,7 +190,7 @@ export async function updateGroup(
 			input.visibility,
 			input.joinPolicy,
 			input.parentGroupId ?? null,
-			input.forumEnabled === false ? 0 : 1,
+			input.forumEnabled === true ? 1 : 0,
 			now,
 			groupId,
 		)
