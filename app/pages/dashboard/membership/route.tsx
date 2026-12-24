@@ -4,10 +4,12 @@ import {
 	requireMembersAreaDashboard,
 	type DbSessionContext,
 } from "../../../lib/auth.server";
+import { buildOrigin } from "../../../lib/request-origin.server";
 import {
 	loadPrimaryMembershipForMember,
 	renewOwnFreeMembership,
 } from "../../../lib/membership/member-view.server";
+import { startMembershipRenewalCheckout } from "../../../lib/payments/checkout.server";
 import Button from "../../../components/ui/Button";
 
 export function meta() {
@@ -45,11 +47,25 @@ export async function action({ context, request }: Route.ActionArgs) {
 	if (!Number.isInteger(membershipId)) {
 		return { ok: false, error: "Invalid membership." };
 	}
-	const result = await renewOwnFreeMembership(
-		context.cloudflare.env.DB,
-		dbUser.id,
-		membershipId,
-	);
+	const db = context.cloudflare.env.DB;
+	const result = await renewOwnFreeMembership(db, dbUser.id, membershipId);
+	if (!result.ok && "code" in result && result.code === "requires_checkout") {
+		const origin = buildOrigin(request);
+		const checkout = await startMembershipRenewalCheckout(db, context.cloudflare.env, {
+			memberId: dbUser.id,
+			membershipId,
+			email: dbUser.email,
+			successUrl: `${origin}/dashboard/membership?paid=1`,
+			cancelUrl: `${origin}/dashboard/membership?cancelled=1`,
+		});
+		if (!checkout.ok) return { ok: false, error: checkout.error };
+		if (checkout.free) {
+			const again = await renewOwnFreeMembership(db, dbUser.id, membershipId);
+			if (!again.ok) return { ok: false, error: again.error };
+			return { ok: true, message: "Membership renewed." };
+		}
+		return { ok: true, checkoutUrl: checkout.checkoutUrl };
+	}
 	if (!result.ok) {
 		return { ok: false, error: result.error };
 	}
@@ -95,6 +111,13 @@ export default function MyMembershipPage({ loaderData }: Route.ComponentProps) {
 						{actionData.message}
 					</p>
 				)}
+				{actionData?.ok && "checkoutUrl" in actionData && actionData.checkoutUrl ? (
+					<p className="text-sm">
+						<a className="text-indigo-600 font-medium" href={actionData.checkoutUrl}>
+							Continue to secure checkout →
+						</a>
+					</p>
+				) : null}
 
 				{!membership ? (
 					<p className="text-sm text-gray-600">You do not have an active membership record.</p>
@@ -128,7 +151,7 @@ export default function MyMembershipPage({ loaderData }: Route.ComponentProps) {
 								<dd className="mt-1 text-sm text-gray-900">
 									{membership.isFree
 										? "Free"
-										: `${(membership.priceMinor ?? 0) / 100} ${membership.currency} (online payment coming soon)`}
+										: `${(membership.priceMinor ?? 0) / 100} ${membership.currency}`}
 								</dd>
 							</div>
 						</dl>
@@ -146,14 +169,9 @@ export default function MyMembershipPage({ loaderData }: Route.ComponentProps) {
 										{renewing ? "Renewing…" : "Renew membership"}
 									</Button>
 								</Form>
-							) : membership.isFree ? (
-								<p className="text-sm text-gray-600">
-									Renewal is not available in your current status.
-								</p>
 							) : (
 								<p className="text-sm text-gray-600">
-									Paid renewals require an administrator to mark your membership as paid until
-									online payments launch.
+									Renewal is not available in your current status.
 								</p>
 							)}
 						</div>

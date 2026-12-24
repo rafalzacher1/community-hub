@@ -52,6 +52,14 @@ test.describe("public pages smoke", () => {
     await expect(page.getByText(/invalid or has expired/i)).toBeVisible();
   });
 
+  test("stripe webhook rejects missing signature", async ({ request }) => {
+    const res = await request.post("/api/webhooks/stripe", {
+      data: "{}",
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(res.status()).toBe(401);
+  });
+
   test("forum moderation API requires auth", async ({ request }) => {
     const res = await request.get("/api/forum/moderation.data", {
       headers: { Accept: "application/json" },

@@ -35,8 +35,8 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `consents` | id, member_id, purpose, granted, source, policy_version, at, created_at |
 | `email_templates` | id, key, subject, body_md, created_at, updated_at |
 | `scheduled_jobs` | id, kind, run_at, payload_json, status, attempts, created_at, updated_at |
-| `payments` | id, member_id, membership_id, registration_id, provider, provider_ref, amount_minor, currency, status, created_at, updated_at |
-| `payment_events` | id, payment_id, payload, received_at, created_at |
+| `payments` | id, member_id, membership_id, registration_id, provider, provider_ref, amount_minor, currency, status, purpose, stripe_checkout_session_id, receipt_json (+5 more) |
+| `payment_events` | id, payment_id, payload, stripe_event_id, event_type, received_at, created_at |
 | `audit_log` | id, at, actor_id, action, entity_type, entity_id, before_json, after_json, ip_hash, created_at |
 | `data_requests` | id, member_id, kind, status, requested_at, completed_at, handled_by, created_at, updated_at |
 | `import_jobs` | id, kind, filename, status, summary_json, created_by, created_at, updated_at |

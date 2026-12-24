@@ -14,22 +14,27 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 	if (!token) {
 		return { status: "missing" as const };
 	}
+	const origin = new URL(request.url).origin;
 	const result = await verifyEmailToken(
 		context.cloudflare.env.DB,
 		context.cloudflare.env,
 		token,
+		origin,
 	);
 	if (!result.ok) {
 		return { status: result.code };
 	}
-	if (result.autoActivated) {
-		return { status: "active" as const };
-	}
-	return { status: "pending_approval" as const };
+	return {
+		status: result.outcome,
+		checkoutUrl: result.checkoutUrl ?? null,
+	};
 }
 
 export default function VerifyEmailPage({ loaderData }: Route.ComponentProps) {
-	const { status } = loaderData;
+	const { status, checkoutUrl } = loaderData as {
+		status: string;
+		checkoutUrl?: string | null;
+	};
 	return (
 		<div className="mx-auto max-w-lg px-4 py-24 text-center">
 			<h1 className="text-2xl font-semibold text-gray-900">Email verification</h1>
@@ -38,12 +43,41 @@ export default function VerifyEmailPage({ loaderData }: Route.ComponentProps) {
 					Your email is verified and your membership is active. You can sign in now.
 				</p>
 			)}
+			{status === "pending_payment" && (
+				<>
+					<p className="mt-4 text-gray-600">
+						Your email is verified. Complete payment to activate your membership.
+					</p>
+					{checkoutUrl ? (
+						<p className="mt-6">
+							<a
+								href={checkoutUrl}
+								className="font-semibold text-indigo-600 hover:text-indigo-500"
+							>
+								Continue to secure checkout →
+							</a>
+						</p>
+					) : null}
+				</>
+			)}
 			{status === "pending_approval" && (
 				<p className="mt-4 text-gray-600">
-					Your email is verified. An admin must approve your membership before you can access
-					members-only areas.
+					Your email is verified.
+					{checkoutUrl
+						? " Complete payment below, then an admin will approve your membership."
+						: " An admin must approve your membership before you can access members-only areas."}
 				</p>
 			)}
+			{status === "pending_approval" && checkoutUrl ? (
+				<p className="mt-6">
+					<a
+						href={checkoutUrl}
+						className="font-semibold text-indigo-600 hover:text-indigo-500"
+					>
+						Continue to secure checkout →
+					</a>
+				</p>
+			) : null}
 			{status === "missing" && (
 				<p className="mt-4 text-gray-600">This verification link is incomplete.</p>
 			)}

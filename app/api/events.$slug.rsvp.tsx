@@ -32,7 +32,12 @@ import {
 	memberRsvp,
 	registrationAuditSnapshot,
 } from "../lib/events/rsvp.server";
-import { listTicketTypesForEvent, upsertTicketType } from "../lib/events/tickets.server";
+import {
+	listTicketTypesForEvent,
+	getTicketTypeById,
+	ticketRequiresPayment,
+	upsertTicketType,
+} from "../lib/events/tickets.server";
 
 type Body =
 	| { action: "rsvp"; ticketTypeId?: number | null }
@@ -138,6 +143,18 @@ export async function action({ context, request, params }: Route.ActionArgs) {
 		}
 		const ticketTypeId =
 			body.ticketTypeId != null ? Number(body.ticketTypeId) : null;
+		if (Number.isInteger(ticketTypeId)) {
+			const ticket = await getTicketTypeById(db, ticketTypeId!);
+			if (ticket && ticketRequiresPayment(ticket)) {
+				return jsonResponse(
+					{
+						error: "Paid ticket requires checkout.",
+						code: "requires_checkout",
+					},
+					402,
+				);
+			}
+		}
 		const result = await memberRsvp(
 			db,
 			event,

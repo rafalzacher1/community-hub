@@ -15,6 +15,8 @@ import {
 	createPendingMembershipAfterVerify,
 	getPublicMembershipTypeById,
 } from "../membership/signup.server";
+import { isFreePrice } from "../payments/pricing.server";
+import { startPaidMembershipCheckout } from "../payments/checkout.server";
 import { mapDynamicRegistrationBody } from "../membership-registration-fields";
 import { getRegistrationFieldsByMembershipId } from "../db.server";
 
@@ -101,14 +103,29 @@ export async function signupWithMembershipType(
 	return { ok: true };
 }
 
+export type VerifyEmailOutcome =
+	| "active"
+	| "pending_approval"
+	| "pending_payment";
+
 export type VerifyEmailResult =
-	| { ok: true; autoActivated: boolean }
+	| {
+			ok: true;
+			outcome: VerifyEmailOutcome;
+			checkoutUrl?: string;
+	  }
 	| { ok: false; code: "invalid" | "expired" | "used" | "member_missing" | "type_invalid" };
+
+function buildOriginFromEnv(env: unknown, fallback: string): string {
+	const e = env as { SITE_ORIGIN?: string; PUBLIC_ORIGIN?: string };
+	return (e.SITE_ORIGIN ?? e.PUBLIC_ORIGIN ?? fallback).replace(/\/$/, "");
+}
 
 export async function verifyEmailToken(
 	db: D1Database,
 	env: unknown,
 	rawToken: string,
+	origin?: string,
 ): Promise<VerifyEmailResult> {
 	const pepper = readTokenPepper(env);
 	const consumed = await consumeAuthToken(db, rawToken, "email_verify", pepper);
@@ -147,7 +164,33 @@ export async function verifyEmailToken(
 			type.id,
 			type.requiresApproval,
 		);
-		return { ok: true, autoActivated: created.status === "active" };
+		if (created.status === "active") {
+			return { ok: true, outcome: "active" };
+		}
+		const paid = !isFreePrice(type.priceMinor);
+		if (paid) {
+			const member = await db
+				.prepare(`SELECT email FROM members WHERE id = ?`)
+				.bind(consumed.memberId)
+				.first<{ email: string }>();
+			const siteOrigin = origin ?? buildOriginFromEnv(env, "http://localhost:5173");
+			const checkout = await startPaidMembershipCheckout(db, env, {
+				memberId: consumed.memberId,
+				membershipId: created.membershipId,
+				email: member?.email ?? "",
+				purpose: "membership_signup",
+				successUrl: `${siteOrigin}/login?signup_paid=1`,
+				cancelUrl: `${siteOrigin}/verify-email?cancelled=1`,
+			});
+			if (checkout.ok && !checkout.free) {
+				return {
+					ok: true,
+					outcome: type.requiresApproval ? "pending_approval" : "pending_payment",
+					checkoutUrl: checkout.checkoutUrl,
+				};
+			}
+		}
+		return { ok: true, outcome: "pending_approval" };
 	}
-	return { ok: true, autoActivated: false };
+	return { ok: true, outcome: "active" };
 }

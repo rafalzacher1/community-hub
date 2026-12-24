@@ -51,9 +51,9 @@ export async function loadPrimaryMembershipForMember(
 	if (!type) return null;
 
 	const history = await listMembershipHistory(db, row.id);
-	const isFree = type.priceMinor == null;
+	const isFree = type.priceMinor == null || type.priceMinor === 0;
 	const canSelfRenew =
-		isFree && (row.status === "active" || row.status === "lapsed");
+		row.status === "active" || row.status === "lapsed";
 
 	return {
 		membershipId: row.id,
@@ -87,11 +87,11 @@ export async function renewOwnFreeMembership(
 	}
 	const type = await getMembershipTypeById(db, record.typeId);
 	if (!type) return { ok: false as const, error: "Membership type not found." };
-	if (type.priceMinor != null) {
+	if (type.priceMinor != null && type.priceMinor > 0) {
 		return {
 			ok: false as const,
-			error:
-				"Online payment for paid memberships is not available yet. Please contact an administrator to mark your renewal as paid.",
+			error: "Paid renewal requires checkout.",
+			code: "requires_checkout",
 		};
 	}
 	return markMembershipRenewed(db, {

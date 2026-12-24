@@ -135,7 +135,7 @@ export default function EventDetailPage({ loaderData }: Route.ComponentProps) {
 
 			{paidTickets.length > 0 && (
 				<div className="mt-6 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-					Some ticket types require payment. Online payment is coming in M12.
+					Some ticket types require payment. Choose a paid ticket and complete checkout when you RSVP.
 				</div>
 			)}
 

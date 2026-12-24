@@ -11,3 +11,8 @@ RESEND_API_KEY=re_xxxx_replace_me
 
 # Salt for audit_log.ip_hash (required in production: wrangler secret put AUDIT_IP_HASH_SECRET)
 AUDIT_IP_HASH_SECRET=local-dev-change-me
+
+# Stripe Checkout (test mode only; sandbox used when unset):
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...
+# STRIPE_ALLOW_LIVE=true   # required to use sk_live_/pk_live_ keys
