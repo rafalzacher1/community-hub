@@ -70,6 +70,8 @@ export default [
   route("api/campaigns/:id", "api/campaigns.$id.tsx"),
   route("api/campaigns", "api/campaigns.tsx"),
   route("api/webhooks/resend", "api/webhooks.resend.tsx"),
+  route("api/admin/members/:id", "api/admin.members.$id.tsx"),
+  route("api/admin/members", "api/admin.members.tsx"),
   route("api/member-photo/:memberId", "api/member-photo.$memberId.tsx"),
   route("api/logout", "api/logout.tsx"),
   route("dashboard", "components/DashboardLayout.tsx", [
@@ -87,6 +89,9 @@ export default [
     route("events/:slug/check-in", "pages/dashboard/events/$slug/check-in.tsx"),
     route("upcoming-events", "pages/dashboard/upcoming-events/route.tsx"),
     route("directory", "pages/dashboard/directory/route.tsx"),
+    route("members", "pages/dashboard/members/route.tsx"),
+    route("members/:id", "pages/dashboard/members/$id.tsx"),
+    route("audit-log", "pages/dashboard/audit-log/route.tsx"),
     route("custom-fields", "pages/dashboard/custom-fields/route.tsx"),
     route("reminder-templates", "pages/dashboard/reminder-templates/route.tsx"),
     route("renewal-reminder-log", "pages/dashboard/renewal-reminder-log/route.tsx"),
