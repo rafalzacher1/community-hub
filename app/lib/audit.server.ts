@@ -46,6 +46,8 @@ export const AuditAction = {
   EVENT_ATTENDEES_EXPORTED: "event.attendees_exported",
   MEMBER_CALENDAR_TOKEN_REGENERATED: "member.calendar_token_regenerated",
   GROUP_MEMBER_BULK_ADDED: "group.member_bulk_added",
+  FORUM_POST_REPORTED: "forum.post_reported",
+  FORUM_MODERATION_ACTION: "forum.moderation_action",
 } as const;
 
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];

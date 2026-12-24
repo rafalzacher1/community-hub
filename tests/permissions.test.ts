@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
 	PERMISSION_MATRIX,
 	type MatrixColumn,
+	type PermissionAction,
 	type PermissionRule,
 } from "../app/lib/permissions-matrix";
 import {
@@ -150,6 +151,7 @@ function expectAllowed(
 	column: MatrixColumn,
 	user: PermissionUser | null,
 	resource?: PermissionResource,
+	action?: PermissionAction,
 ): boolean {
 	if (rule === "no") return false;
 
@@ -160,6 +162,13 @@ function expectAllowed(
 	}
 
 	if (rule === "grp" || rule === "grp_own_group_no_site_wide") {
+		if (action === "forum_moderate") {
+			return (
+				column === "siteAdmin" ||
+				column === "groupAdmin" ||
+				column === "groupModerator"
+			);
+		}
 		return column === "siteAdmin" || column === "groupAdmin";
 	}
 
@@ -213,7 +222,7 @@ describe("permission matrix (one case per row per role)", () => {
 				const user = archetype(column);
 				const resource = fixture(row.action, user);
 				const rule = row.cells[column];
-				const expected = expectAllowed(rule, column, user, resource);
+				const expected = expectAllowed(rule, column, user, resource, row.action);
 				expect(can(user, row.action, resource)).toBe(expected);
 			});
 		}

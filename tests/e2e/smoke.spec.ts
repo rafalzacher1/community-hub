@@ -36,4 +36,11 @@ test.describe("public pages smoke", () => {
     });
     expect(res.status()).toBe(404);
   });
+
+  test("forum moderation API requires auth", async ({ request }) => {
+    const res = await request.get("/api/forum/moderation.data", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(401);
+  });
 });

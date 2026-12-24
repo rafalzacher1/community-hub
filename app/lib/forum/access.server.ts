@@ -84,6 +84,16 @@ export function canModerateForum(
 	return can(user, "forum_moderate", buildForumResource(scope, ctx));
 }
 
+export function canReportForum(
+	user: PermissionUser | null,
+	scope: ForumScope,
+	ctx: GroupAccessContext,
+): boolean {
+	if (!canReadForum(user, scope, ctx)) return false;
+	if (!user) return false;
+	return can(user, "forum_report", buildForumResource(scope, ctx));
+}
+
 export function canEditForumPost(
 	user: PermissionUser | null,
 	authorId: number,

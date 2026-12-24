@@ -14,8 +14,15 @@ import {
 	canModerateForum,
 	canPostForum,
 	canReadForum,
+	canReportForum,
 	isForumEnabledForScope,
 } from "../lib/forum/access.server";
+import {
+	applyModerationAction,
+	type ForumModerationAction,
+} from "../lib/forum/moderation.server";
+import { createForumReport } from "../lib/forum/reports.server";
+import { AuditAction, readAuditEnv, writeAuditFromRequest } from "../lib/audit.server";
 import { followThread, isFollowingThread, unfollowThread } from "../lib/forum/follows.server";
 import { renderForumMarkdown } from "../lib/forum/sanitize.server";
 import { getForumSettings } from "../lib/forum/settings.server";
@@ -57,6 +64,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
 		following,
 		canPost: canPostForum(user, scope, ctx),
 		canModerate: canModerateForum(user, scope, ctx),
+		canReport: canReportForum(user, scope, ctx),
 	});
 }
 
@@ -64,7 +72,15 @@ type Body =
 	| { action: "reply"; bodyMd: string }
 	| { action: "follow" }
 	| { action: "unfollow" }
-	| { action: "edit_post"; postId: number; bodyMd: string };
+	| { action: "edit_post"; postId: number; bodyMd: string }
+	| { action: "report_post"; postId: number; reason: string }
+	| {
+			action: "moderate";
+			modAction: ForumModerationAction;
+			postId?: number;
+			reportId?: number;
+			reason?: string;
+	  };
 
 export async function action({ context, request, params }: Route.ActionArgs) {
 	if (request.method !== "POST") return jsonError("Method not allowed", 405);
@@ -85,6 +101,7 @@ export async function action({ context, request, params }: Route.ActionArgs) {
 		"view_own_profile",
 	);
 	const ctx = await loadGroupAccessContext(db, actor.id);
+	const env = readAuditEnv(context.cloudflare?.env);
 	if (!(await isForumEnabledForScope(db, scope))) return jsonError("Not found", 404);
 
 	let body: Body;
@@ -98,6 +115,61 @@ export async function action({ context, request, params }: Route.ActionArgs) {
 		if (!canReadForum(permissionUser, scope, ctx)) return jsonError("Forbidden", 403);
 		if (body.action === "follow") await followThread(db, threadId, actor.id);
 		else await unfollowThread(db, threadId, actor.id);
+		return jsonResponse({ ok: true });
+	}
+
+	if (body.action === "report_post") {
+		if (!canReportForum(permissionUser, scope, ctx)) return jsonError("Forbidden", 403);
+		const postId = Number(body.postId);
+		if (!Number.isInteger(postId)) return jsonError("Invalid post", 400);
+		const owns = await db
+			.prepare(`SELECT 1 AS ok FROM forum_posts WHERE id = ? AND thread_id = ?`)
+			.bind(postId, threadId)
+			.first();
+		if (!owns) return jsonError("Not found", 404);
+		const created = await createForumReport(db, postId, actor.id, String(body.reason ?? ""));
+		if (!created.ok) {
+			return jsonError(created.error, created.code === "duplicate" ? 409 : 400);
+		}
+		await writeAuditFromRequest(
+			db,
+			request,
+			{
+				actorId: actor.id,
+				action: AuditAction.FORUM_POST_REPORTED,
+				entityType: "forum_post",
+				entityId: postId,
+				after: { reportId: created.report.id, threadId },
+			},
+			env,
+		);
+		return jsonResponse({ report: created.report });
+	}
+
+	if (body.action === "moderate") {
+		if (!canModerateForum(permissionUser, scope, ctx)) return jsonError("Forbidden", 403);
+		const result = await applyModerationAction(db, {
+			actorId: actor.id,
+			action: body.modAction,
+			threadId: thread.id,
+			groupId: thread.groupId,
+			postId: body.postId != null ? Number(body.postId) : undefined,
+			reportId: body.reportId != null ? Number(body.reportId) : undefined,
+			reason: body.reason,
+		});
+		if (!result.ok) return jsonError(result.error, 400);
+		await writeAuditFromRequest(
+			db,
+			request,
+			{
+				actorId: actor.id,
+				action: AuditAction.FORUM_MODERATION_ACTION,
+				entityType: "forum_thread",
+				entityId: thread.id,
+				after: { action: body.modAction, postId: body.postId ?? null },
+			},
+			env,
+		);
 		return jsonResponse({ ok: true });
 	}
 

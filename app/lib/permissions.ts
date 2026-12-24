@@ -268,7 +268,7 @@ function applyRule(
 
 		case "grp":
 			if (!user) return false;
-			return applyGrp(user, resource, false);
+			return applyGrp(user, resource, action === "forum_moderate");
 
 		case "grp_moderators_only":
 			if (!user) return false;

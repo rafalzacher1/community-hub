@@ -35,6 +35,18 @@ CREATE TABLE IF NOT EXISTS forum_reports (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS forum_moderation_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER NOT NULL REFERENCES members(id),
+  action TEXT NOT NULL,
+  group_id INTEGER REFERENCES groups(id) ON DELETE SET NULL,
+  thread_id INTEGER REFERENCES forum_threads(id) ON DELETE SET NULL,
+  post_id INTEGER REFERENCES forum_posts(id) ON DELETE SET NULL,
+  report_id INTEGER REFERENCES forum_reports(id) ON DELETE SET NULL,
+  reason TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
 CREATE TABLE IF NOT EXISTS thread_follows (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   thread_id INTEGER NOT NULL REFERENCES forum_threads(id) ON DELETE CASCADE,
