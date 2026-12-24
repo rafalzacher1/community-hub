@@ -25,6 +25,7 @@ export const PUBLIC_ROUTE_MODULES: ReadonlySet<string> = new Set([
 	"pages/events/$slug.tsx",
 	"pages/events/confirm-rsvp.tsx",
 	"api/calendar.$token.ics.tsx",
+	"api/webhooks.resend.tsx",
 	"pages/reset-password.tsx",
 	"pages/reset-password/confirm.tsx",
 ]);

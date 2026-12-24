@@ -64,6 +64,9 @@ export default [
   route("api/consents", "api/consents.tsx"),
   route("api/announcements", "api/announcements.tsx"),
   route("api/segments", "api/segments.tsx"),
+  route("api/campaigns/:id", "api/campaigns.$id.tsx"),
+  route("api/campaigns", "api/campaigns.tsx"),
+  route("api/webhooks/resend", "api/webhooks.resend.tsx"),
   route("api/member-photo/:memberId", "api/member-photo.$memberId.tsx"),
   route("api/logout", "api/logout.tsx"),
   route("dashboard", "components/DashboardLayout.tsx", [
@@ -87,6 +90,8 @@ export default [
     route("forum-moderation", "pages/dashboard/forum-moderation/route.tsx"),
     route("announcements", "pages/dashboard/announcements/route.tsx"),
     route("segments", "pages/dashboard/segments/route.tsx"),
+    route("campaigns", "pages/dashboard/campaigns/route.tsx"),
+    route("campaigns/:id", "pages/dashboard/campaigns/$id.tsx"),
     route("email-preferences", "pages/dashboard/email-preferences/route.tsx"),
     route("mail", "pages/dashboard/mail/route.tsx"),
     route("mail/:slug", "pages/dashboard/mail/$slug.tsx"),

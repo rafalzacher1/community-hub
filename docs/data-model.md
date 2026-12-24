@@ -28,8 +28,10 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `announcements` | id, title, body_md, audience_json, pinned, published_at, expires_at, created_by, created_at, updated_at |
 | `segments` | id, name, rules_json, created_by, created_at, updated_at |
 | `subscribers` | id, email, confirmed_at, unsubscribed_at, created_at, updated_at |
-| `campaigns` | id, subject, body_md, body_html, category, segment_id, audience_json, status, scheduled_at, created_by, created_at, updated_at |
-| `deliveries` | id, campaign_id, member_id, subscriber_id, status, provider_message_id, sent_at, created_at |
+| `campaigns` | id, subject, body_md, body_html, category, segment_id, audience_json, status, scheduled_at, send_confirmed_recipient_count, send_confirmed_at, created_by (+2 more) |
+| `deliveries` | id, campaign_id, member_id, subscriber_id, status, provider_message_id, sent_at, last_error, created_at |
+| `email_suppressions` | email, reason, created_at |
+| `email_webhook_events` | event_id, processed_at |
 | `consents` | id, member_id, purpose, granted, source, policy_version, at, created_at |
 | `email_templates` | id, key, subject, body_md, created_at, updated_at |
 | `scheduled_jobs` | id, kind, run_at, payload_json, status, attempts, created_at, updated_at |

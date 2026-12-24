@@ -45,6 +45,7 @@ const ROUTE_CAN_MARKERS = [
 	"requireMembersAreaDashboard",
 	"requireGroupManageBySlug",
 	"requireSiteOrGroupAdminAction",
+	"requireCampaignComposer",
 ] as const;
 
 export function routeUsesCanGuard(source: string): boolean {

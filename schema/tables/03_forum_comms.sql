@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS campaigns (
   audience_json TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'draft',
   scheduled_at TEXT,
+  send_confirmed_recipient_count INTEGER,
+  send_confirmed_at TEXT,
   created_by INTEGER REFERENCES members(id),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
@@ -109,10 +111,33 @@ CREATE TABLE IF NOT EXISTS deliveries (
   campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   member_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
   subscriber_id INTEGER REFERENCES subscribers(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
+  status TEXT NOT NULL DEFAULT 'queued',
   provider_message_id TEXT,
   sent_at TEXT,
+  last_error TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_deliveries_campaign_member
+  ON deliveries(campaign_id, member_id)
+  WHERE member_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_deliveries_campaign_subscriber
+  ON deliveries(campaign_id, subscriber_id)
+  WHERE subscriber_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_deliveries_campaign_status
+  ON deliveries(campaign_id, status);
+
+CREATE TABLE IF NOT EXISTS email_suppressions (
+  email TEXT NOT NULL PRIMARY KEY,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS email_webhook_events (
+  event_id TEXT NOT NULL PRIMARY KEY,
+  processed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS consents (

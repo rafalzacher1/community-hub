@@ -58,4 +58,11 @@ test.describe("public pages smoke", () => {
     });
     expect(res.status()).toBe(401);
   });
+
+  test("campaigns API requires auth", async ({ request }) => {
+    const res = await request.get("/api/campaigns.data", {
+      headers: { Accept: "application/json" },
+    });
+    expect(res.status()).toBe(401);
+  });
 });

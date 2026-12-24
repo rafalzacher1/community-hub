@@ -83,5 +83,53 @@ export function applyCommsTestSchema(sqlite: DatabaseSync): void {
       body_preview TEXT NOT NULL DEFAULT '',
       category TEXT
     );
+    CREATE TABLE segments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      rules_json TEXT NOT NULL DEFAULT '{}',
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE campaigns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject TEXT NOT NULL,
+      body_md TEXT NOT NULL DEFAULT '',
+      body_html TEXT NOT NULL DEFAULT '',
+      category TEXT,
+      segment_id INTEGER,
+      audience_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'draft',
+      scheduled_at TEXT,
+      send_confirmed_recipient_count INTEGER,
+      send_confirmed_at TEXT,
+      created_by INTEGER,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE deliveries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      campaign_id INTEGER NOT NULL,
+      member_id INTEGER,
+      subscriber_id INTEGER,
+      status TEXT NOT NULL DEFAULT 'queued',
+      provider_message_id TEXT,
+      sent_at TEXT,
+      last_error TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX idx_deliveries_campaign_member
+      ON deliveries(campaign_id, member_id) WHERE member_id IS NOT NULL;
+    CREATE UNIQUE INDEX idx_deliveries_campaign_subscriber
+      ON deliveries(campaign_id, subscriber_id) WHERE subscriber_id IS NOT NULL;
+    CREATE TABLE email_suppressions (
+      email TEXT NOT NULL PRIMARY KEY,
+      reason TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE email_webhook_events (
+      event_id TEXT NOT NULL PRIMARY KEY,
+      processed_at TEXT NOT NULL
+    );
   `);
 }
