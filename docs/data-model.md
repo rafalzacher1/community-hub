@@ -23,6 +23,7 @@ _Generated from `schema/tables/*.sql`. Do not edit by hand — run `pnpm run doc
 | `forum_threads` | id, group_id, title, author_id, pinned, locked, status, last_post_at, created_at, updated_at |
 | `forum_posts` | id, thread_id, author_id, body_md, status, edited_at, created_at, updated_at |
 | `forum_reports` | id, post_id, reporter_id, reason, status, resolved_by, resolved_at, created_at |
+| `forum_moderation_log` | id, actor_id, action, group_id, thread_id, post_id, report_id, reason, created_at |
 | `thread_follows` | id, thread_id, member_id, notify, created_at |
 | `announcements` | id, title, body_md, audience_json, pinned, published_at, expires_at, created_by, created_at, updated_at |
 | `segments` | id, name, rules_json, created_by, created_at, updated_at |
