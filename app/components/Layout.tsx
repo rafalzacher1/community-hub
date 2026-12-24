@@ -4,6 +4,7 @@ import Header from './Header';
 import Footer from './Footer';
 import Navigation from './Navigation';
 import Loading from './Loading';
+import SkipToMain from './SkipToMain';
 
 type LayoutProps = {
   children: React.ReactNode;
@@ -22,13 +23,13 @@ export default function Layout({ children, nav, bare = false }: LayoutProps) {
   if (nav) {
     return (
       <div className="flex min-h-screen flex-col">
+        <SkipToMain />
         <Header />
-        {/* Dashboard area: sidebar is part of the page; only main content can show loading */}
         <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-7xl flex-1 flex-col lg:flex-row lg:gap-x-16 lg:px-8">
           <Navigation currentPage={nav} />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <main id="main-content" className="flex min-h-0 min-w-0 flex-1 flex-col">
             <Suspense fallback={<Loading />}>{children}</Suspense>
-          </div>
+          </main>
         </div>
         <Footer />
       </div>
@@ -37,9 +38,9 @@ export default function Layout({ children, nav, bare = false }: LayoutProps) {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SkipToMain />
       <Header />
-      {/* Main fills the viewport below the header so footer is below the fold */}
-      <main className="flex min-h-[calc(100vh-4rem)] flex-1 flex-col">
+      <main id="main-content" className="flex min-h-[calc(100vh-4rem)] flex-1 flex-col">
         <Suspense fallback={<Loading fullScreen />}>{children}</Suspense>
       </main>
       <Footer />

@@ -1,25 +1,27 @@
 # Dependency licence report
 
-This report lists every **production** npm dependency (including transitive packages) and its SPDX licence identifier. It was generated with:
+This report lists every **production** npm dependency (including transitive packages) and its SPDX licence identifier. Regenerate with:
 
 ```bash
 pnpm licenses list --prod
 ```
 
-**Date:** 2026-11-29  
-**Tool:** pnpm 10.x (`licenses list --prod`)
+**Date:** 2026-12-24  
+**Tool:** pnpm 9.15.9 (`licenses list --prod`)
+
+Community Hub itself is **source-available** (MIT + Commons Clause), not OSI open source. See [`LICENSE`](../LICENSE).
 
 ## Direct dependencies (`package.json`)
 
-| Package | Version (lockfile) | Licence |
-| --- | --- | --- |
-| `@headlessui/react` | 2.2.9 | MIT |
-| `@heroicons/react` | 2.2.0 | MIT |
-| `bcryptjs` | 3.0.3 | BSD-3-Clause |
-| `isbot` | 5.1.36 | Unlicense |
-| `react` | 19.2.4 | MIT |
-| `react-dom` | 19.2.4 | MIT |
-| `react-router` | 7.13.1 | MIT |
+| Package | Licence |
+| --- | --- |
+| `@headlessui/react` | MIT |
+| `@heroicons/react` | MIT |
+| `bcryptjs` | BSD-3-Clause |
+| `isbot` | Unlicense |
+| `react` | MIT |
+| `react-dom` | MIT |
+| `react-router` | MIT |
 
 ## All production dependencies (transitive)
 
@@ -57,10 +59,14 @@ pnpm licenses list --prod
 
 ## Copyleft / conflict check
 
-Licences flagged as **copyleft** or commonly incompatible with permissive redistribution (GPL, AGPL, LGPL-only strong copyleft, etc.): **none**.
+Strong copyleft (GPL/AGPL) in **production** dependencies: **none** identified.
 
-All listed production dependencies use permissive licences (MIT, Apache-2.0, BSD-3-Clause, 0BSD, or Unlicense). They do not impose copyleft obligations on Community Hub when distributed under the project licence in `LICENSE`.
+## Dependency audit
 
-## Regenerating
+Run periodically:
 
-After changing dependencies, run `pnpm install` and `pnpm licenses list --prod`, then update the tables above.
+```bash
+pnpm audit
+```
+
+As of 2026-12-24, `pnpm audit --audit-level=high` reports issues primarily in **dev** tooling (Wrangler/Vite chain). Production runtime dependencies above are permissive licences; track upstream advisories for `react-router` and apply lockfile updates when patches are available.

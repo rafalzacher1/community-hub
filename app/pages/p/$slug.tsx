@@ -18,12 +18,12 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 export default function PublicCmsPage({ loaderData }: Route.ComponentProps) {
 	const { page } = loaderData;
 	return (
-		<main className="mx-auto max-w-3xl px-4 py-16">
+		<div className="mx-auto max-w-3xl px-4 py-16">
 			<h1 className="text-3xl font-semibold text-gray-900">{page.title}</h1>
 			<div
 				className="prose mt-8 max-w-none"
 				dangerouslySetInnerHTML={{ __html: page.bodyHtml }}
 			/>
-		</main>
+		</div>
 	);
 }

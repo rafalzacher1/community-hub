@@ -10,7 +10,7 @@ export default function AboutPage(_props: Route.ComponentProps) {
 
   return (
     <div className="bg-white">
-      <main className="isolate px-6 py-24 sm:py-32 lg:px-8">
+      <div className="isolate px-6 py-24 sm:py-32 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">{about.headline}</h1>
           <p className="mt-6 text-lg leading-8 text-gray-600">{about.intro}</p>
@@ -34,7 +34,7 @@ export default function AboutPage(_props: Route.ComponentProps) {
             {about.team.map((person) => (
               <li key={person.name} className="rounded-xl border border-gray-200 p-6 text-center">
                 <img
-                  alt=""
+                  alt={person.name}
                   src={person.imageUrl}
                   className="mx-auto h-24 w-24 rounded-full object-cover"
                 />
@@ -48,7 +48,7 @@ export default function AboutPage(_props: Route.ComponentProps) {
         <p className="mx-auto mt-16 max-w-2xl text-center text-sm text-gray-500">
           Customize {name} in <code className="text-gray-700">app/config/site.ts</code>.
         </p>
-      </main>
+      </div>
     </div>
   );
 }

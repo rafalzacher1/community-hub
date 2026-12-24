@@ -110,6 +110,8 @@ All demo marketing copy, logos, footer links, and social URLs live in **one file
 | [`docs/setup.md`](docs/setup.md) | Setup, re-runs, `--dry-run`, tokens, `MissingScopeError`, admin bootstrap |
 | [`docs/configuration.md`](docs/configuration.md) | `site.ts` fields and branding |
 | [`docs/dependency-licences.md`](docs/dependency-licences.md) | Dependency licence summary |
+| [`docs/backup-and-restore.md`](docs/backup-and-restore.md) | D1 export, restore drills, R2 notes |
+| [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md) | Draft v0.1.0 release notes & announcement |
 | [`migrations/README.md`](migrations/README.md) | SQL migration conventions |
 
 ## Scripts
@@ -120,7 +122,8 @@ All demo marketing copy, logos, footer links, and social URLs live in **one file
 | `pnpm run build` | Production build |
 | `pnpm run typecheck` | TypeScript (required clean in CI) |
 | `pnpm test` | Vitest (security, setup, branding) |
-| `pnpm run test:e2e` | Playwright smoke tests |
+| `pnpm run test:e2e` | Playwright smoke + accessibility + journey HTTP checks |
+| `pnpm run check:release` | Secret scan + licence wording check |
 | `pnpm run setup` | Cloudflare provisioning and optional deploy |
 | `pnpm run teardown` | List setup resources; `pnpm run teardown -- --purge` deletes D1/KV/R2 (with confirmation) |
 | `pnpm run deploy` | `pnpm run build && wrangler deploy` |

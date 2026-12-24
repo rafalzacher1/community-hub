@@ -13,3 +13,8 @@ body {
     color-scheme: dark;
   }
 }
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo-600, #4f46e5);
+  outline-offset: 2px;
+}

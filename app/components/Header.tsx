@@ -236,7 +236,7 @@ export default function Example() {
               </div>
 
               {/* Flyout menus (desktop only, lg and up) */}
-              <PopoverGroup className="hidden lg:flex lg:flex-1 lg:self-stretch lg:justify-center z-50">
+              <PopoverGroup aria-label="Primary navigation" className="hidden lg:flex lg:flex-1 lg:self-stretch lg:justify-center z-50">
                 <div className="flex h-14 w-full space-x-4 overflow-x-auto border-t px-4 pb-px lg:h-full lg:justify-center lg:overflow-visible lg:border-t-0 lg:pb-0">
                   {navigation.categories.map((category, categoryIdx) => (
                     <Popover key={categoryIdx} className="flex">
@@ -370,7 +370,7 @@ export default function Example() {
                   aria-expanded={mobileMenuOpen}
                   aria-controls="mobile-menu"
                 >
-                  <span className="sr-only">Open main menu</span>
+                  <span className="sr-only">{mobileMenuOpen ? "Close main menu" : "Open main menu"}</span>
                   {mobileMenuOpen ? (
                     <XMarkIcon aria-hidden="true" className="h-6 w-6" />
                   ) : (
